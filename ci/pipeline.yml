@@ -2508,7 +2508,7 @@ jobs:
             resource: aws-broker-app-development
             trigger: false
           - get: nightly
-            trigger: false
+            trigger: true
             passed:
               - nightly-elasticache-service-updates-preview-development
           - get: general-task
@@ -2554,7 +2554,7 @@ jobs:
           - get: aws-broker-app
             trigger: false
           - get: nightly
-            trigger: false
+            trigger: true
             passed:
               - nightly-elasticache-service-updates-preview-staging
           - get: general-task
@@ -2567,6 +2567,52 @@ jobs:
           CF_PASSWORD: ((staging-cf-deploy-password))
           CF_ORGANIZATION: ((staging-cf-organization))
           CF_SPACE: ((staging-cf-space))
+          DRY_RUN: "false"
+          BATCH_SIZE: "20"
+          STAGGER_DELAY: "1m"
+
+  - name: nightly-elasticache-service-updates-preview-production
+    serial_groups: [prod-cache]
+    plan:
+      - in_parallel:
+          - get: aws-broker-app
+            trigger: false
+          - get: nightly
+            trigger: true
+          - get: general-task
+      - task: apply-elasticache-service-updates
+        file: aws-broker-app/ci/apply-elasticache-service-updates.yml
+        image: general-task
+        params:
+          CF_API_URL: ((prod-cf-api-url))
+          CF_USERNAME: ((prod-cf-deploy-username))
+          CF_PASSWORD: ((prod-cf-deploy-password))
+          CF_ORGANIZATION: ((prod-cf-organization))
+          CF_SPACE: ((prod-cf-space))
+          DRY_RUN: "true"
+          BATCH_SIZE: "20"
+          STAGGER_DELAY: "1m"
+
+  - name: nightly-elasticache-service-updates-apply-production
+    serial_groups: [prod-cache]
+    plan:
+      - in_parallel:
+          - get: aws-broker-app
+            trigger: false
+          - get: nightly
+            trigger: false
+            passed:
+              - nightly-elasticache-service-updates-preview-production
+          - get: general-task
+      - task: apply-elasticache-service-updates
+        file: aws-broker-app/ci/apply-elasticache-service-updates.yml
+        image: general-task
+        params:
+          CF_API_URL: ((prod-cf-api-url))
+          CF_USERNAME: ((prod-cf-deploy-username))
+          CF_PASSWORD: ((prod-cf-deploy-password))
+          CF_ORGANIZATION: ((prod-cf-organization))
+          CF_SPACE: ((prod-cf-space))
           DRY_RUN: "false"
           BATCH_SIZE: "20"
           STAGGER_DELAY: "1m"
