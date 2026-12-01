@@ -2435,29 +2435,6 @@ jobs:
           :x: Cleanup of smoke test resources on prod FAILED
           <$ATC_EXTERNAL_URL/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME|View build details>
 
-  - name: nightly-elasticache-service-updates-preview-development
-    serial_groups: [dev-cache]
-    plan:
-      - in_parallel:
-          - get: aws-broker-app
-            resource: aws-broker-app-development
-            trigger: false
-          - get: nightly
-            trigger: true
-          - get: general-task
-      - task: apply-elasticache-service-updates
-        file: aws-broker-app/ci/apply-elasticache-service-updates.yml
-        image: general-task
-        params:
-          CF_API_URL: ((development-cf-api-url))
-          CF_USERNAME: ((development-cf-deploy-username))
-          CF_PASSWORD: ((development-cf-deploy-password))
-          CF_ORGANIZATION: ((development-cf-organization))
-          CF_SPACE: ((development-cf-space))
-          DRY_RUN: "true"
-          BATCH_SIZE: "20"
-          STAGGER_DELAY: "1m"
-
   - name: nightly-elasticache-service-updates-apply-development
     serial_groups: [dev-cache]
     plan:
@@ -2466,9 +2443,7 @@ jobs:
             resource: aws-broker-app-development
             trigger: false
           - get: nightly
-            trigger: false
-            passed:
-              - nightly-elasticache-service-updates-preview-development
+            trigger: true
           - get: general-task
       - task: apply-elasticache-service-updates
         file: aws-broker-app/ci/apply-elasticache-service-updates.yml
@@ -2483,7 +2458,7 @@ jobs:
           BATCH_SIZE: "20"
           STAGGER_DELAY: "1m"
 
-  - name: nightly-elasticache-service-updates-preview-staging
+  - name: nightly-elasticache-service-updates-apply-staging
     serial_groups: [staging-cache]
     plan:
       - in_parallel:
@@ -2501,12 +2476,34 @@ jobs:
           CF_PASSWORD: ((staging-cf-deploy-password))
           CF_ORGANIZATION: ((staging-cf-organization))
           CF_SPACE: ((staging-cf-space))
+          DRY_RUN: "false"
+          BATCH_SIZE: "20"
+          STAGGER_DELAY: "1m"
+
+  - name: nightly-elasticache-service-updates-preview-production
+    serial_groups: [prod-cache]
+    plan:
+      - in_parallel:
+          - get: aws-broker-app
+            trigger: false
+          - get: nightly
+            trigger: true
+          - get: general-task
+      - task: apply-elasticache-service-updates
+        file: aws-broker-app/ci/apply-elasticache-service-updates.yml
+        image: general-task
+        params:
+          CF_API_URL: ((prod-cf-api-url))
+          CF_USERNAME: ((prod-cf-deploy-username))
+          CF_PASSWORD: ((prod-cf-deploy-password))
+          CF_ORGANIZATION: ((prod-cf-organization))
+          CF_SPACE: ((prod-cf-space))
           DRY_RUN: "true"
           BATCH_SIZE: "20"
           STAGGER_DELAY: "1m"
 
-  - name: nightly-elasticache-service-updates-apply-staging
-    serial_groups: [staging-cache]
+  - name: nightly-elasticache-service-updates-apply-production
+    serial_groups: [prod-cache]
     plan:
       - in_parallel:
           - get: aws-broker-app
@@ -2514,17 +2511,17 @@ jobs:
           - get: nightly
             trigger: false
             passed:
-              - nightly-elasticache-service-updates-preview-staging
+              - nightly-elasticache-service-updates-preview-production
           - get: general-task
       - task: apply-elasticache-service-updates
         file: aws-broker-app/ci/apply-elasticache-service-updates.yml
         image: general-task
         params:
-          CF_API_URL: ((staging-cf-api-url))
-          CF_USERNAME: ((staging-cf-deploy-username))
-          CF_PASSWORD: ((staging-cf-deploy-password))
-          CF_ORGANIZATION: ((staging-cf-organization))
-          CF_SPACE: ((staging-cf-space))
+          CF_API_URL: ((prod-cf-api-url))
+          CF_USERNAME: ((prod-cf-deploy-username))
+          CF_PASSWORD: ((prod-cf-deploy-password))
+          CF_ORGANIZATION: ((prod-cf-organization))
+          CF_SPACE: ((prod-cf-space))
           DRY_RUN: "false"
           BATCH_SIZE: "20"
           STAGGER_DELAY: "1m"
