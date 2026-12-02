@@ -43,7 +43,10 @@ cf push "$VALIDATOR_APP" --no-start --no-route -u process -k 2GB \
 wait_for_service_bindable "$VALIDATOR_APP" "$SERVICE_NAME"
 cf start "$VALIDATOR_APP"
 
-# 4. Run all controls. The instance has not been customer-hardened yet, so
+# 4. Run platform-only controls (customer-responsibility controls skipped).
+cf ssh "$VALIDATOR_APP" -c "/usr/local/bin/cf-ssh-validation.sh --skip-customer-controls-expect-no-failure"
+
+# Run all controls. The instance has not been customer-hardened yet, so
 # customer-responsibility controls are expected to fail.
 cf ssh "$VALIDATOR_APP" -c "/usr/local/bin/cf-ssh-validation.sh --all-controls-expect-failures"
 
