@@ -63,6 +63,20 @@ cf start "$SQLCL_APP"
 # shellcheck disable=SC2016
 cf ssh "$SQLCL_APP" -c 'bash $HOME/app/entrypoint.sh -f $HOME/app/hardening/00_connectivity_check.sql'
 
+# 7. Apply customer hardening through the bound SQLcl app, using the overlay's
+# reviewed example input (same values a customer following the docs would
+# start from).
+pushd cg-oracle-stig-overlay
+make harden-customer-cloudgov \
+  SQLCL_CF_APP="$SQLCL_APP" \
+  CF_APP_INSTANCE=0 \
+  HARDENING_INPUT=hardening/sql/customer-hardening-input.sql.example
+popd
+
+# 8. Run all controls again. Customer hardening has now been applied, so no
+# failures are expected.
+cf ssh "$VALIDATOR_APP" -c "/usr/local/bin/cf-ssh-validation.sh --all-controls-expect-no-failure"
+
 # Clean up apps and service
 cf delete -f "$SQLCL_APP"
 cf delete -f "$VALIDATOR_APP"
