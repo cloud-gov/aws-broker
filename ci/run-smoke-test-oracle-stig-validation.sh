@@ -57,7 +57,8 @@ popd
 wait_for_service_bindable "$SQLCL_APP" "$SERVICE_NAME"
 cf start "$SQLCL_APP"
 
-cf ssh "$SQLCL_APP" -c "bash $HOME/app/entrypoint.sh -f $HOME/app/hardening/00_connectivity_check.sql"
+# shellcheck disable=SC2016
+cf ssh "$SQLCL_APP" -c 'bash $HOME/app/entrypoint.sh -f $HOME/app/hardening/00_connectivity_check.sql'
 
 # Clean up apps and service
 cf delete -f "$SQLCL_APP"
