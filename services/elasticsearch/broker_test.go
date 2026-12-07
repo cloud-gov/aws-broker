@@ -41,6 +41,20 @@ func TestValidate(t *testing.T) {
 			settings:    &config.Settings{},
 			expectedErr: true,
 		},
+		"accepted volume size": {
+			options: ElasticsearchOptions{
+				VolumeSize: aws.Int(50),
+			},
+			settings:    &config.Settings{},
+			expectedErr: false,
+		},
+		"volume size over max is rejected": {
+			options: ElasticsearchOptions{
+				VolumeSize: aws.Int(MaxVolumeSize + 1),
+			},
+			settings:    &config.Settings{},
+			expectedErr: true,
+		},
 	}
 
 	for name, test := range testCases {
@@ -142,6 +156,74 @@ func TestModifyInstance(t *testing.T) {
 			},
 			targetPlanID:   "plan-123",
 			expectedPlanID: "plan-123",
+			plans: []catalog.ElasticsearchPlan{
+				{
+					ServicePlan: domain.ServicePlan{ID: "plan-123"},
+				},
+			},
+		},
+		"volume size grow accepted": {
+			existingInstance: &ElasticsearchInstance{
+				Instance: base.Instance{
+					Request: request.Request{
+						ServiceID: helpers.RandStr(10),
+						PlanID:    "plan-123",
+					},
+					Uuid: helpers.RandStr(10),
+				},
+				VolumeSize: 15,
+			},
+			options: ElasticsearchOptions{
+				VolumeSize: aws.Int(50),
+			},
+			targetPlanID:   "plan-123",
+			expectedPlanID: "plan-123",
+			plans: []catalog.ElasticsearchPlan{
+				{
+					ServicePlan: domain.ServicePlan{ID: "plan-123"},
+				},
+			},
+		},
+		"volume size shrink rejected": {
+			existingInstance: &ElasticsearchInstance{
+				Instance: base.Instance{
+					Request: request.Request{
+						ServiceID: helpers.RandStr(10),
+						PlanID:    "plan-123",
+					},
+					Uuid: helpers.RandStr(10),
+				},
+				VolumeSize: 50,
+			},
+			options: ElasticsearchOptions{
+				VolumeSize: aws.Int(15),
+			},
+			targetPlanID:   "plan-123",
+			expectedPlanID: "plan-123",
+			expectedErrMsg: "cannot decrease the size",
+			plans: []catalog.ElasticsearchPlan{
+				{
+					ServicePlan: domain.ServicePlan{ID: "plan-123"},
+				},
+			},
+		},
+		"volume size over max rejected": {
+			existingInstance: &ElasticsearchInstance{
+				Instance: base.Instance{
+					Request: request.Request{
+						ServiceID: helpers.RandStr(10),
+						PlanID:    "plan-123",
+					},
+					Uuid: helpers.RandStr(10),
+				},
+				VolumeSize: 15,
+			},
+			options: ElasticsearchOptions{
+				VolumeSize: aws.Int(MaxVolumeSize + 1),
+			},
+			targetPlanID:   "plan-123",
+			expectedPlanID: "plan-123",
+			expectedErrMsg: "invalid volume size",
 			plans: []catalog.ElasticsearchPlan{
 				{
 					ServicePlan: domain.ServicePlan{ID: "plan-123"},
