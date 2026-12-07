@@ -2587,7 +2587,7 @@ resources:
     source:
       commit_verification_keys: ((cloud-gov-pgp-keys))
       uri: https://github.com/cloud-gov/cg-oracle-database-19c-stig-overlay
-      branch: develop
+      branch: main
 
   - name: db-app-development
     source:
