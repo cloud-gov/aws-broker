@@ -408,7 +408,7 @@ jobs:
                 CF_ORGANIZATION: ((development-tests-cf-organization))
                 CF_SPACE: ((development-tests-cf-space))
                 SERVICE_NAME: aws-elasticsearch
-                SERVICE_PLAN: es-medium
+                SERVICE_PLAN: search-medium
                 REGION: ((development-aws-default-region))
 
             - task: smoke-tests-elasticsearch-update-plan
@@ -422,9 +422,24 @@ jobs:
                 CF_ORGANIZATION: ((development-tests-cf-organization))
                 CF_SPACE: ((development-tests-cf-space))
                 TEST_NAME: update-plan
-                SERVICE_PLAN: es-medium
-                NEW_SERVICE_PLAN: search-medium
+                SERVICE_PLAN: search-medium
+                NEW_SERVICE_PLAN: search-large
                 NEW_SERVICE_PLAN_DATA_NODES: 2
+                REGION: ((development-aws-default-region))
+
+            - task: smoke-tests-elasticsearch-update-storage-size
+              file: aws-broker-app/ci/run-smoke-tests-update-search.yml
+              image: general-task
+              params:
+                BROKER_NAME: ((development-broker-name))
+                CF_API_URL: ((development-cf-api-url))
+                CF_USERNAME: ((development-cf-deploy-username))
+                CF_PASSWORD: ((development-cf-deploy-password))
+                CF_ORGANIZATION: ((development-tests-cf-organization))
+                CF_SPACE: ((development-tests-cf-space))
+                TEST_NAME: update-storage-size
+                SERVICE_PLAN: search-medium
+                NEW_VOLUME_SIZE: 50
                 REGION: ((development-aws-default-region))
 
             - task: smoke-tests-elasticsearch-update-plan-rejections
@@ -438,11 +453,11 @@ jobs:
                 CF_ORGANIZATION: ((development-tests-cf-organization))
                 CF_SPACE: ((development-tests-cf-space))
                 TEST_NAME: update-plan-rejections
-                SERVICE_PLAN: es-medium
+                SERVICE_PLAN: search-medium
                 REGION: ((development-aws-default-region))
                 TEST_REJECTIONS: true
                 SINGLE_NODE_PLAN: es-dev
-                REJECTION_TARGET_PLAN: search-medium
+                REJECTION_TARGET_PLAN: search-large
 
             - task: smoke-tests-elasticsearch-update-plan-ha
               file: aws-broker-app/ci/run-smoke-tests-update-search.yml
@@ -478,6 +493,7 @@ jobs:
             passed:
               - deploy-aws-broker-development
             trigger: true
+          - get: cg-oracle-stig-overlay
           - get: general-task
       - in_parallel:
           steps:
@@ -809,6 +825,21 @@ jobs:
                 SERVICE_PLAN: medium-oracle-se2
                 DB_TYPE: oracle-se2
                 ENABLE_CLOUDWATCH_LOG_GROUP_EXPORTS: '["alert","audit","listener","trace"]'
+
+            - task: smoke-test-oracle-stig-validation
+              file: aws-broker-app/ci/run-smoke-test-oracle-stig-validation.yml
+              image: general-task
+              params:
+                BROKER_NAME: ((development-broker-name))
+                CF_API_URL: ((development-cf-api-url))
+                CF_USERNAME: ((development-cf-deploy-username))
+                CF_PASSWORD: ((development-cf-deploy-password))
+                CF_ORGANIZATION: ((development-tests-cf-organization))
+                CF_SPACE: ((development-tests-cf-space))
+                SERVICE_PLAN: medium-oracle-se2
+                ORACLE_STIG_VALIDATOR_IMAGE: ((oracle-stig-validator-image))
+                DOCKER_USER: ((ecr_aws_key))
+                CF_DOCKER_PASSWORD: ((ecr_aws_secret))
     on_failure:
       put: slack
       params:
@@ -1560,7 +1591,7 @@ jobs:
                 CF_ORGANIZATION: ((staging-tests-cf-organization))
                 CF_SPACE: ((staging-tests-cf-space))
                 SERVICE_NAME: aws-elasticsearch
-                SERVICE_PLAN: es-medium
+                SERVICE_PLAN: search-medium
                 REGION: ((staging-aws-default-region))
 
             - task: smoke-tests-elasticsearch-update-plan
@@ -1574,9 +1605,24 @@ jobs:
                 CF_ORGANIZATION: ((staging-tests-cf-organization))
                 CF_SPACE: ((staging-tests-cf-space))
                 TEST_NAME: update-plan
-                SERVICE_PLAN: es-medium
-                NEW_SERVICE_PLAN: search-medium
+                SERVICE_PLAN: search-medium
+                NEW_SERVICE_PLAN: search-large
                 NEW_SERVICE_PLAN_DATA_NODES: 2
+                REGION: ((staging-aws-default-region))
+
+            - task: smoke-tests-elasticsearch-update-storage-size
+              file: aws-broker-app/ci/run-smoke-tests-update-search.yml
+              image: general-task
+              params:
+                BROKER_NAME: ((staging-broker-name))
+                CF_API_URL: ((staging-cf-api-url))
+                CF_USERNAME: ((staging-cf-deploy-username))
+                CF_PASSWORD: ((staging-cf-deploy-password))
+                CF_ORGANIZATION: ((staging-tests-cf-organization))
+                CF_SPACE: ((staging-tests-cf-space))
+                TEST_NAME: update-storage-size
+                SERVICE_PLAN: search-medium
+                NEW_VOLUME_SIZE: 50
                 REGION: ((staging-aws-default-region))
 
             - task: smoke-tests-elasticsearch-update-plan-rejections
@@ -1590,11 +1636,11 @@ jobs:
                 CF_ORGANIZATION: ((staging-tests-cf-organization))
                 CF_SPACE: ((staging-tests-cf-space))
                 TEST_NAME: update-plan-rejections
-                SERVICE_PLAN: es-medium
+                SERVICE_PLAN: search-medium
                 REGION: ((staging-aws-default-region))
                 TEST_REJECTIONS: true
                 SINGLE_NODE_PLAN: es-dev
-                REJECTION_TARGET_PLAN: search-medium
+                REJECTION_TARGET_PLAN: search-large
 
             - task: smoke-tests-elasticsearch-update-plan-ha
               file: aws-broker-app/ci/run-smoke-tests-update-search.yml
@@ -2272,7 +2318,7 @@ jobs:
                 CF_ORGANIZATION: ((prod-tests-cf-organization))
                 CF_SPACE: ((prod-tests-cf-space))
                 SERVICE_NAME: aws-elasticsearch
-                SERVICE_PLAN: es-medium
+                SERVICE_PLAN: search-medium
                 REGION: ((prod-aws-default-region))
 
             - task: smoke-tests-elasticsearch-update-plan
@@ -2286,9 +2332,24 @@ jobs:
                 CF_ORGANIZATION: ((prod-tests-cf-organization))
                 CF_SPACE: ((prod-tests-cf-space))
                 TEST_NAME: update-plan
-                SERVICE_PLAN: es-medium
-                NEW_SERVICE_PLAN: search-medium
+                SERVICE_PLAN: search-medium
+                NEW_SERVICE_PLAN: search-large
                 NEW_SERVICE_PLAN_DATA_NODES: 2
+                REGION: ((prod-aws-default-region))
+
+            - task: smoke-tests-elasticsearch-update-storage-size
+              file: aws-broker-app/ci/run-smoke-tests-update-search.yml
+              image: general-task
+              params:
+                BROKER_NAME: ((prod-broker-name))
+                CF_API_URL: ((prod-cf-api-url))
+                CF_USERNAME: ((prod-cf-deploy-username))
+                CF_PASSWORD: ((prod-cf-deploy-password))
+                CF_ORGANIZATION: ((prod-tests-cf-organization))
+                CF_SPACE: ((prod-tests-cf-space))
+                TEST_NAME: update-storage-size
+                SERVICE_PLAN: search-medium
+                NEW_VOLUME_SIZE: 50
                 REGION: ((prod-aws-default-region))
 
             - task: smoke-tests-elasticsearch-update-plan-rejections
@@ -2302,11 +2363,11 @@ jobs:
                 CF_ORGANIZATION: ((prod-tests-cf-organization))
                 CF_SPACE: ((prod-tests-cf-space))
                 TEST_NAME: update-plan-rejections
-                SERVICE_PLAN: es-medium
+                SERVICE_PLAN: search-medium
                 REGION: ((prod-aws-default-region))
                 TEST_REJECTIONS: true
                 SINGLE_NODE_PLAN: es-dev
-                REJECTION_TARGET_PLAN: search-medium
+                REJECTION_TARGET_PLAN: search-large
 
             - task: smoke-tests-elasticsearch-update-plan-ha
               file: aws-broker-app/ci/run-smoke-tests-update-search.yml
@@ -2526,6 +2587,7 @@ jobs:
           BATCH_SIZE: "20"
           STAGGER_DELAY: "1m"
 
+
 resources:
   - name: pipeline-tasks
     type: git
@@ -2547,6 +2609,13 @@ resources:
       commit_verification_keys: ((cloud-gov-pgp-keys))
       uri: ((aws-broker-url))
       branch: ((aws-broker-branch-development))
+
+  - name: cg-oracle-stig-overlay
+    type: git
+    source:
+      commit_verification_keys: ((cloud-gov-pgp-keys))
+      uri: https://github.com/cloud-gov/cg-oracle-database-19c-stig-overlay
+      branch: develop
 
   - name: db-app-development
     source:

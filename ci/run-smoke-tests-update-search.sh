@@ -16,6 +16,9 @@ SINGLE_NODE_PLAN=${SINGLE_NODE_PLAN:-"es-dev"}
 TEST_REJECTIONS=${TEST_REJECTIONS:-""}
 REJECTION_TARGET_PLAN=${REJECTION_TARGET_PLAN:-""}
 TEST_NAME=${TEST_NAME:-""}
+NEW_VOLUME_SIZE=${NEW_VOLUME_SIZE:-""}
+SHRINK_VOLUME_SIZE=${SHRINK_VOLUME_SIZE:-1}
+OVER_MAX_VOLUME_SIZE=${OVER_MAX_VOLUME_SIZE:-101}
 
 if [ -z "$TEST_NAME" ]; then
   echo "FAIL: TEST_NAME must be set so parallel tasks do not share app and service names"
@@ -104,6 +107,21 @@ if [ -n "$TEST_REJECTIONS" ]; then
     "plan change cannot be combined with an engine version upgrade" \
     -p "$REJECTION_TARGET_PLAN" -c '{"elasticsearchVersion": "'"$VALID_VERSION"'"}'
   assert_service_plan "$SERVICE_NAME" "$SERVICE_PLAN"
+
+  expect_update_service_rejected "$SERVICE_NAME" \
+    "cannot decrease the size" \
+    -c '{"volume_size": '"$SHRINK_VOLUME_SIZE"'}'
+
+  expect_update_service_rejected "$SERVICE_NAME" \
+    "invalid volume size" \
+    -c '{"volume_size": '"$OVER_MAX_VOLUME_SIZE"'}'
+fi
+
+if [ -n "$NEW_VOLUME_SIZE" ]; then
+  cf update-service "$SERVICE_NAME" -c '{"volume_size": '"$NEW_VOLUME_SIZE"'}'
+  wait_for_service_instance_success_with_timeout "$SERVICE_NAME" "$UPGRADE_TIMEOUT_SECONDS"
+  assert_service_plan "$SERVICE_NAME" "$SERVICE_PLAN"
+  rebind_and_verify
 fi
 
 if [ -n "$NEW_SERVICE_PLAN" ]; then

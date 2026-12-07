@@ -106,6 +106,50 @@ func TestUpdateInstance(t *testing.T) {
 				VolumeType: "type1",
 			},
 		},
+		"volume size grows": {
+			options: ElasticsearchOptions{
+				VolumeSize: aws.Int(50),
+			},
+			existingInstance: &ElasticsearchInstance{
+				VolumeSize: 15,
+			},
+			expectedInstance: &ElasticsearchInstance{
+				VolumeSize: 50,
+			},
+		},
+		"volume size staying the same is a no-op": {
+			options: ElasticsearchOptions{
+				VolumeSize: aws.Int(15),
+			},
+			existingInstance: &ElasticsearchInstance{
+				VolumeSize: 15,
+			},
+			expectedInstance: &ElasticsearchInstance{
+				VolumeSize: 15,
+			},
+		},
+		"nil volume size is a no-op": {
+			options: ElasticsearchOptions{},
+			existingInstance: &ElasticsearchInstance{
+				VolumeSize: 15,
+			},
+			expectedInstance: &ElasticsearchInstance{
+				VolumeSize: 15,
+			},
+		},
+		"volume size shrink is rejected": {
+			options: ElasticsearchOptions{
+				VolumeSize: aws.Int(10),
+			},
+			existingInstance: &ElasticsearchInstance{
+				VolumeSize: 15,
+			},
+			expectedInstance: &ElasticsearchInstance{
+				// update() returns an error before mutating VolumeSize.
+				VolumeSize: 15,
+			},
+			expectErr: true,
+		},
 	}
 
 	for name, test := range testCases {
