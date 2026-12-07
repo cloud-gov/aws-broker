@@ -299,7 +299,7 @@ rds:
         displayName: *medium-gp-psql-name
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.large
+      instanceClass: db.m5.large
       allocatedStorage: 20
       approvedMajorVersions: *approved_rds_pg_versions
       dbVersion: *default-pg-version
@@ -328,7 +328,7 @@ rds:
         displayName: *medium-gp-psql-redundant
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.large
+      instanceClass: db.m5.large
       allocatedStorage: 20
       approvedMajorVersions: *approved_rds_pg_versions
       dbVersion: *default-pg-version
@@ -358,7 +358,7 @@ rds:
         displayName: *medium-gp-psql-replica
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.large
+      instanceClass: db.m5.large
       allocatedStorage: 20
       approvedMajorVersions: *approved_rds_pg_versions
       dbVersion: *default-pg-version
@@ -388,7 +388,7 @@ rds:
         displayName: *large-gp-psql-name
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.large
+      instanceClass: db.m5.large
       allocatedStorage: 20
       approvedMajorVersions: *approved_rds_pg_versions
       dbVersion: *default-pg-version
@@ -417,7 +417,7 @@ rds:
         displayName: *large-gp-psql-redundant-name
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.large
+      instanceClass: db.m5.large
       allocatedStorage: 20
       approvedMajorVersions: *approved_rds_pg_versions
       dbVersion: *default-pg-version
@@ -446,7 +446,7 @@ rds:
         displayName: *large-gp-psql-replica-name
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.large
+      instanceClass: db.m5.large
       allocatedStorage: 20
       approvedMajorVersions: *approved_rds_pg_versions
       dbVersion: *default-pg-version
@@ -476,7 +476,7 @@ rds:
         displayName: *xlarge-gp-psql-name
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.xlarge
+      instanceClass: db.m5.xlarge
       allocatedStorage: 20
       approvedMajorVersions: *approved_rds_pg_versions
       dbVersion: *default-pg-version
@@ -505,7 +505,7 @@ rds:
         displayName: *xlarge-gp-psql-redundant-name
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.xlarge
+      instanceClass: db.m5.xlarge
       allocatedStorage: 20
       approvedMajorVersions: *approved_rds_pg_versions
       dbVersion: *default-pg-version
@@ -535,7 +535,7 @@ rds:
         displayName: *xlarge-gp-psql-replica-name
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.xlarge
+      instanceClass: db.m5.xlarge
       allocatedStorage: 20
       approvedMajorVersions: *approved_rds_pg_versions
       dbVersion: *default-pg-version
@@ -566,7 +566,7 @@ rds:
         displayName: *2xlarge-gp-psql-name
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.2xlarge
+      instanceClass: db.m5.2xlarge
       allocatedStorage: 20
       approvedMajorVersions: *approved_rds_pg_versions
       dbVersion: *default-pg-version
@@ -595,7 +595,7 @@ rds:
         displayName: *2xlarge-gp-psql-redundant-name
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.2xlarge
+      instanceClass: db.m5.2xlarge
       allocatedStorage: 20
       approvedMajorVersions: *approved_rds_pg_versions
       dbVersion: *default-pg-version
@@ -625,7 +625,7 @@ rds:
         displayName: *2xlarge-gp-psql-replica-name
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.2xlarge
+      instanceClass: db.m5.2xlarge
       allocatedStorage: 20
       approvedMajorVersions: *approved_rds_pg_versions
       dbVersion: *default-pg-version
@@ -1015,7 +1015,7 @@ rds:
         displayName: *medium-gp-mysql-name
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.large
+      instanceClass: db.m5.large
       allocatedStorage: 20
       approvedMajorVersions: *approved-mysql-versions
       dbVersion: *default-mysql-version
@@ -1044,7 +1044,7 @@ rds:
         displayName: *medium-gp-mysql-redundant-name
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.large
+      instanceClass: db.m5.large
       allocatedStorage: 20
       approvedMajorVersions: *approved-mysql-versions
       dbVersion: *default-mysql-version
@@ -1074,7 +1074,7 @@ rds:
         displayName: *medium-gp-mysql-replica-name
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.large
+      instanceClass: db.m5.large
       allocatedStorage: 20
       approvedMajorVersions: *approved-mysql-versions
       dbVersion: *default-mysql-version
@@ -1104,7 +1104,7 @@ rds:
         displayName: *large-gp-mysql-name
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.large
+      instanceClass: db.m5.large
       allocatedStorage: 20
       approvedMajorVersions: *approved-mysql-versions
       dbVersion: *default-mysql-version
@@ -1133,7 +1133,7 @@ rds:
         displayName: *large-gp-mysql-redundant-name
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.large
+      instanceClass: db.m5.large
       allocatedStorage: 20
       approvedMajorVersions: *approved-mysql-versions
       dbVersion: *default-mysql-version
@@ -1163,7 +1163,7 @@ rds:
         displayName: *large-gp-mysql-replica-name
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.large
+      instanceClass: db.m5.large
       allocatedStorage: 20
       approvedMajorVersions: *approved-mysql-versions
       dbVersion: *default-mysql-version
@@ -1193,7 +1193,7 @@ rds:
         displayName: *xlarge-gp-mysql-name
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.xlarge
+      instanceClass: db.m5.xlarge
       allocatedStorage: 20
       approvedMajorVersions: *approved-mysql-versions
       dbVersion: *default-mysql-version
@@ -1222,7 +1222,7 @@ rds:
         displayName: *xlarge-gp-mysql-redundant-name
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.xlarge
+      instanceClass: db.m5.xlarge
       allocatedStorage: 20
       approvedMajorVersions: *approved-mysql-versions
       dbVersion: *default-mysql-version
@@ -1252,7 +1252,7 @@ rds:
         displayName: *xlarge-gp-mysql-replica-name
       free: false
       adapter: dedicated
-      instanceClass: db.m6g.xlarge
+      instanceClass: db.m5.xlarge
       allocatedStorage: 20
       approvedMajorVersions: *approved-mysql-versions
       dbVersion: *default-mysql-version
