@@ -427,6 +427,21 @@ jobs:
                 NEW_SERVICE_PLAN_DATA_NODES: 2
                 REGION: ((development-aws-default-region))
 
+            - task: smoke-tests-elasticsearch-update-storage-size
+              file: aws-broker-app/ci/run-smoke-tests-update-search.yml
+              image: general-task
+              params:
+                BROKER_NAME: ((development-broker-name))
+                CF_API_URL: ((development-cf-api-url))
+                CF_USERNAME: ((development-cf-deploy-username))
+                CF_PASSWORD: ((development-cf-deploy-password))
+                CF_ORGANIZATION: ((development-tests-cf-organization))
+                CF_SPACE: ((development-tests-cf-space))
+                TEST_NAME: update-storage-size
+                SERVICE_PLAN: es-medium
+                NEW_VOLUME_SIZE: 50
+                REGION: ((development-aws-default-region))
+
             - task: smoke-tests-elasticsearch-update-plan-rejections
               file: aws-broker-app/ci/run-smoke-tests-update-search.yml
               image: general-task
