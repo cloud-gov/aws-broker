@@ -107,6 +107,22 @@ func TestPrepareUpdateDomainConfigInput(t *testing.T) {
 				},
 			},
 		},
+		"resize volume up to the max": {
+			esInstance: &ElasticsearchInstance{
+				Domain:     "fake-domain",
+				VolumeType: "gp3",
+				VolumeSize: 100,
+			},
+			expectedParams: &opensearch.UpdateDomainConfigInput{
+				DomainName:      aws.String("fake-domain"),
+				AdvancedOptions: map[string]string{},
+				EBSOptions: &opensearchTypes.EBSOptions{
+					EBSEnabled: aws.Bool(true),
+					VolumeType: opensearchTypes.VolumeTypeGp3,
+					VolumeSize: aws.Int32(100),
+				},
+			},
+		},
 		"set field cache data size": {
 			esInstance: &ElasticsearchInstance{
 				Domain:                    "fake-domain",

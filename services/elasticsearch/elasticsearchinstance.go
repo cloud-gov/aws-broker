@@ -185,6 +185,15 @@ func (i *ElasticsearchInstance) update(
 		i.VolumeType = *options.VolumeType
 	}
 
+	if options.VolumeSize != nil {
+		// Reject shrinking the volume; AWS EBS volumes attached to an
+		// OpenSearch domain cannot be shrunk in place.
+		if *options.VolumeSize < i.VolumeSize {
+			return fmt.Errorf("cannot decrease the size of an existing instance's storage; requested %d GiB is less than the current %d GiB", *options.VolumeSize, i.VolumeSize)
+		}
+		i.VolumeSize = *options.VolumeSize
+	}
+
 	i.IndicesFieldDataCacheSize = options.AdvancedOptions.IndicesFieldDataCacheSize
 	i.IndicesQueryBoolMaxClauseCount = options.AdvancedOptions.IndicesQueryBoolMaxClauseCount
 	i.applyLogOptions(options.LogPublishing)

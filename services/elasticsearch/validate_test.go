@@ -41,3 +41,47 @@ func TestValidateVolumeType(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateVolumeSize(t *testing.T) {
+	testCases := map[string]struct {
+		volumeSize  *int
+		expectedErr bool
+	}{
+		"nil is a no-op": {
+			volumeSize:  nil,
+			expectedErr: false,
+		},
+		"zero is rejected": {
+			volumeSize:  aws.Int(0),
+			expectedErr: true,
+		},
+		"negative is rejected": {
+			volumeSize:  aws.Int(-5),
+			expectedErr: true,
+		},
+		"within max is accepted": {
+			volumeSize:  aws.Int(50),
+			expectedErr: false,
+		},
+		"at max is accepted": {
+			volumeSize:  aws.Int(MaxVolumeSize),
+			expectedErr: false,
+		},
+		"over max is rejected": {
+			volumeSize:  aws.Int(MaxVolumeSize + 1),
+			expectedErr: true,
+		},
+	}
+
+	for name, test := range testCases {
+		t.Run(name, func(t *testing.T) {
+			err := validateVolumeSize(test.volumeSize)
+			if test.expectedErr && err == nil {
+				t.Fatalf("expected error")
+			}
+			if !test.expectedErr && err != nil {
+				t.Fatalf("unexpected error: %s", err)
+			}
+		})
+	}
+}
