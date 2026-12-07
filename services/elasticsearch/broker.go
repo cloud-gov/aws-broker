@@ -42,6 +42,7 @@ type ElasticsearchOptions struct {
 	Bucket               string                       `json:"bucket"`
 	AdvancedOptions      ElasticsearchAdvancedOptions `json:"advanced_options,omitempty"`
 	VolumeType           *string                      `json:"volume_type"`
+	VolumeSize           *int                         `json:"volume_size"`
 	LogPublishing        ElasticsearchLogOptions      `json:"log_publishing,omitempty"`
 }
 
@@ -52,6 +53,9 @@ func (o ElasticsearchOptions) HasNonVersionChanges() bool {
 
 func (o ElasticsearchOptions) Validate(settings *config.Settings) error {
 	if err := validateVolumeType(o.VolumeType); err != nil {
+		return err
+	}
+	if err := validateVolumeSize(o.VolumeSize); err != nil {
 		return err
 	}
 	return nil
