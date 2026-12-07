@@ -207,19 +207,6 @@ jobs:
             aws-elasticsearch:es-2xlarge-gp-ha
             aws-elasticsearch:es-4xlarge-gp
             aws-elasticsearch:es-4xlarge-gp-ha
-
-      - task: update-broker-search
-        file: pipeline-tasks/register-service-broker-and-set-plan-visibility.yml
-        params:
-          CF_API_URL: ((development-cf-api-url))
-          CF_USERNAME: ((development-cf-deploy-username))
-          CF_PASSWORD: ((development-cf-deploy-password))
-          CF_ORGANIZATION: ((development-cf-organization))
-          CF_SPACE: ((development-cf-space))
-          BROKER_NAME: ((development-broker-name))
-          AUTH_USER: ((development-auth-user))
-          AUTH_PASS: ((development-auth-pass))
-          SERVICES: >-
             aws-elasticsearch:search-medium
             aws-elasticsearch:search-medium-ha
             aws-elasticsearch:search-large
@@ -228,7 +215,6 @@ jobs:
             aws-elasticsearch:search-xlarge-ha
             aws-elasticsearch:search-2xlarge-gp
             aws-elasticsearch:search-2xlarge-gp-ha
-          SERVICE_ORGANIZATION: ((search-plan-cf-orgs-development))
 
       - task: update-broker-enterprise
         file: pipeline-tasks/register-service-broker-and-set-plan-visibility.yml
@@ -839,6 +825,21 @@ jobs:
                 SERVICE_PLAN: medium-oracle-se2
                 DB_TYPE: oracle-se2
                 ENABLE_CLOUDWATCH_LOG_GROUP_EXPORTS: '["alert","audit","listener","trace"]'
+
+            - task: smoke-test-oracle-stig-validation
+              file: aws-broker-app/ci/run-smoke-test-oracle-stig-validation.yml
+              image: general-task
+              params:
+                BROKER_NAME: ((development-broker-name))
+                CF_API_URL: ((development-cf-api-url))
+                CF_USERNAME: ((development-cf-deploy-username))
+                CF_PASSWORD: ((development-cf-deploy-password))
+                CF_ORGANIZATION: ((development-tests-cf-organization))
+                CF_SPACE: ((development-tests-cf-space))
+                SERVICE_PLAN: medium-oracle-se2
+                ORACLE_STIG_VALIDATOR_IMAGE: ((oracle-stig-validator-image))
+                DOCKER_USER: ((ecr_aws_key))
+                CF_DOCKER_PASSWORD: ((ecr_aws_secret))
     on_failure:
       put: slack
       params:
@@ -1086,19 +1087,6 @@ jobs:
             aws-elasticsearch:es-2xlarge-gp-ha
             aws-elasticsearch:es-4xlarge-gp
             aws-elasticsearch:es-4xlarge-gp-ha
-
-      - task: update-broker-search
-        file: pipeline-tasks/register-service-broker-and-set-plan-visibility.yml
-        params:
-          CF_API_URL: ((staging-cf-api-url))
-          CF_USERNAME: ((staging-cf-deploy-username))
-          CF_PASSWORD: ((staging-cf-deploy-password))
-          CF_ORGANIZATION: ((staging-cf-organization))
-          CF_SPACE: ((staging-cf-space))
-          BROKER_NAME: ((staging-broker-name))
-          AUTH_USER: ((staging-auth-user))
-          AUTH_PASS: ((staging-auth-pass))
-          SERVICES: >-
             aws-elasticsearch:search-medium
             aws-elasticsearch:search-medium-ha
             aws-elasticsearch:search-large
@@ -1107,7 +1095,6 @@ jobs:
             aws-elasticsearch:search-xlarge-ha
             aws-elasticsearch:search-2xlarge-gp
             aws-elasticsearch:search-2xlarge-gp-ha
-          SERVICE_ORGANIZATION: ((search-plan-cf-orgs-staging))
 
       - task: update-broker-enterprise
         file: pipeline-tasks/register-service-broker-and-set-plan-visibility.yml
@@ -1591,8 +1578,8 @@ jobs:
                 SERVICE_NAME: aws-elasticsearch
                 SERVICE_PLAN: es-dev
                 REGION: ((staging-aws-default-region))
-                ES_START_VERSION: OpenSearch_1.3
-                ES_TARGET_VERSION: OpenSearch_2.3
+                ES_START_VERSION: OpenSearch_2.19
+                ES_TARGET_VERSION: OpenSearch_3.7
             - task: smoke-tests-elasticsearch-logging
               file: aws-broker-app/ci/run-smoke-test-es-logging.yml
               image: general-task
@@ -1921,19 +1908,6 @@ jobs:
             aws-elasticsearch:es-2xlarge-gp-ha
             aws-elasticsearch:es-4xlarge-gp
             aws-elasticsearch:es-4xlarge-gp-ha
-
-      - task: update-broker-search
-        file: pipeline-tasks/register-service-broker-and-set-plan-visibility.yml
-        params:
-          CF_API_URL: ((prod-cf-api-url))
-          CF_USERNAME: ((prod-cf-deploy-username))
-          CF_PASSWORD: ((prod-cf-deploy-password))
-          CF_ORGANIZATION: ((prod-cf-organization))
-          CF_SPACE: ((prod-cf-space))
-          BROKER_NAME: ((prod-broker-name))
-          AUTH_USER: ((prod-auth-user))
-          AUTH_PASS: ((prod-auth-pass))
-          SERVICES: >-
             aws-elasticsearch:search-medium
             aws-elasticsearch:search-medium-ha
             aws-elasticsearch:search-large
@@ -1942,7 +1916,6 @@ jobs:
             aws-elasticsearch:search-xlarge-ha
             aws-elasticsearch:search-2xlarge-gp
             aws-elasticsearch:search-2xlarge-gp-ha
-          SERVICE_ORGANIZATION: ((search-plan-cf-orgs-production))
 
       - task: update-broker-enterprise
         file: pipeline-tasks/register-service-broker-and-set-plan-visibility.yml
@@ -2317,8 +2290,8 @@ jobs:
                 SERVICE_NAME: aws-elasticsearch
                 SERVICE_PLAN: es-dev
                 REGION: ((prod-aws-default-region))
-                ES_START_VERSION: OpenSearch_1.3
-                ES_TARGET_VERSION: OpenSearch_2.3
+                ES_START_VERSION: OpenSearch_2.19
+                ES_TARGET_VERSION: OpenSearch_3.7
             - task: smoke-tests-elasticsearch-logging
               file: aws-broker-app/ci/run-smoke-test-es-logging.yml
               image: general-task
@@ -2493,6 +2466,97 @@ jobs:
           :x: Cleanup of smoke test resources on prod FAILED
           <$ATC_EXTERNAL_URL/teams/$BUILD_TEAM_NAME/pipelines/$BUILD_PIPELINE_NAME/jobs/$BUILD_JOB_NAME/builds/$BUILD_NAME|View build details>
 
+  - name: nightly-elasticache-service-updates-apply-development
+    serial_groups: [dev-cache]
+    plan:
+      - in_parallel:
+          - get: aws-broker-app
+            resource: aws-broker-app-development
+            trigger: false
+          - get: nightly
+            trigger: true
+          - get: general-task
+      - task: apply-elasticache-service-updates
+        file: aws-broker-app/ci/apply-elasticache-service-updates.yml
+        image: general-task
+        params:
+          CF_API_URL: ((development-cf-api-url))
+          CF_USERNAME: ((development-cf-deploy-username))
+          CF_PASSWORD: ((development-cf-deploy-password))
+          CF_ORGANIZATION: ((development-cf-organization))
+          CF_SPACE: ((development-cf-space))
+          DRY_RUN: "false"
+          BATCH_SIZE: "20"
+          STAGGER_DELAY: "1m"
+
+  - name: nightly-elasticache-service-updates-apply-staging
+    serial_groups: [staging-cache]
+    plan:
+      - in_parallel:
+          - get: aws-broker-app
+            trigger: false
+          - get: nightly
+            trigger: true
+          - get: general-task
+      - task: apply-elasticache-service-updates
+        file: aws-broker-app/ci/apply-elasticache-service-updates.yml
+        image: general-task
+        params:
+          CF_API_URL: ((staging-cf-api-url))
+          CF_USERNAME: ((staging-cf-deploy-username))
+          CF_PASSWORD: ((staging-cf-deploy-password))
+          CF_ORGANIZATION: ((staging-cf-organization))
+          CF_SPACE: ((staging-cf-space))
+          DRY_RUN: "false"
+          BATCH_SIZE: "20"
+          STAGGER_DELAY: "1m"
+
+  - name: nightly-elasticache-service-updates-preview-production
+    serial_groups: [prod-cache]
+    plan:
+      - in_parallel:
+          - get: aws-broker-app
+            trigger: false
+          - get: nightly
+            trigger: true
+          - get: general-task
+      - task: apply-elasticache-service-updates
+        file: aws-broker-app/ci/apply-elasticache-service-updates.yml
+        image: general-task
+        params:
+          CF_API_URL: ((prod-cf-api-url))
+          CF_USERNAME: ((prod-cf-deploy-username))
+          CF_PASSWORD: ((prod-cf-deploy-password))
+          CF_ORGANIZATION: ((prod-cf-organization))
+          CF_SPACE: ((prod-cf-space))
+          DRY_RUN: "true"
+          BATCH_SIZE: "20"
+          STAGGER_DELAY: "1m"
+
+  - name: nightly-elasticache-service-updates-apply-production
+    serial_groups: [prod-cache]
+    plan:
+      - in_parallel:
+          - get: aws-broker-app
+            trigger: false
+          - get: nightly
+            trigger: false
+            passed:
+              - nightly-elasticache-service-updates-preview-production
+          - get: general-task
+      - task: apply-elasticache-service-updates
+        file: aws-broker-app/ci/apply-elasticache-service-updates.yml
+        image: general-task
+        params:
+          CF_API_URL: ((prod-cf-api-url))
+          CF_USERNAME: ((prod-cf-deploy-username))
+          CF_PASSWORD: ((prod-cf-deploy-password))
+          CF_ORGANIZATION: ((prod-cf-organization))
+          CF_SPACE: ((prod-cf-space))
+          DRY_RUN: "false"
+          BATCH_SIZE: "20"
+          STAGGER_DELAY: "1m"
+
 
 resources:
   - name: pipeline-tasks
@@ -2521,7 +2585,7 @@ resources:
     source:
       commit_verification_keys: ((cloud-gov-pgp-keys))
       uri: https://github.com/cloud-gov/cg-oracle-database-19c-stig-overlay
-      branch: main
+      branch: develop
 
   - name: db-app-development
     source:
@@ -2661,6 +2725,13 @@ resources:
       initial_version: true
       location: America/New_York
 
+  - name: nightly
+    type: cron-resource
+    source:
+      expression: "0 2 * * *"
+      location: "America/New_York"
+      fire_immediately: true
+
 resource_types:
   - name: registry-image
     type: registry-image
@@ -2713,5 +2784,14 @@ resource_types:
       aws_access_key_id: ((ecr_aws_key))
       aws_secret_access_key: ((ecr_aws_secret))
       repository: time-resource
+      aws_region: us-gov-west-1
+      tag: latest
+
+  - name: cron-resource
+    type: registry-image
+    source:
+      aws_access_key_id: ((ecr_aws_key))
+      aws_secret_access_key: ((ecr_aws_secret))
+      repository: cron-resource
       aws_region: us-gov-west-1
       tag: latest
