@@ -17,6 +17,7 @@ import (
 	brokertags "github.com/cloud-gov/go-broker-tags"
 
 	tasksElasticache "github.com/cloud-gov/aws-broker/cmd/tasks/elasticache"
+	"github.com/cloud-gov/aws-broker/cmd/tasks/mailer"
 	tasksOpensearch "github.com/cloud-gov/aws-broker/cmd/tasks/opensearch"
 	tasksRds "github.com/cloud-gov/aws-broker/cmd/tasks/rds"
 
@@ -45,7 +46,7 @@ var services serviceNames
 func run() error {
 	actionPtr := flag.String("action", "", "Action to take. Accepted options: 'reconcile-tags', 'reconcile-log-groups', 'reconcile-parameter-groups', 'find-orphaned-instances', 'apply-elasticache-service-updates'")
 	flag.Var(&services, "service", "Specify AWS service whose instances should have tags updated. Accepted options: 'rds', 'elasticache', 'elasticsearch', 'opensearch'")
-	dryRunPtr := flag.Bool("dry-run", false, "For 'apply-elasticache-service-updates': discover and log what would be applied without calling AWS to apply anything. Use this to preview a run before allowing it to mutate anything (e.g. the first run in a newly-enabled environment).")
+	dryRunPtr := flag.Bool("dry-run", false, "For 'apply-elasticache-service-updates': discover and log what would be applied/notified without calling AWS or sending email. Use this to preview a run before allowing it to mutate anything (e.g. the first run in a newly-enabled environment).")
 	batchSizePtr := flag.Int("batch-size", tasksElasticache.DefaultApplyBatchSize, "For 'apply-elasticache-service-updates': maximum number of replication groups to include in a single apply call, bounding how many simultaneous failovers/reboots a single run can trigger. Clamped to the AWS hard limit of 20.")
 	staggerDelayPtr := flag.Duration("stagger-delay", tasksElasticache.DefaultStaggerDelay, "For 'apply-elasticache-service-updates': pause between consecutive apply batches (e.g. '5m'), spreading correlated failovers/reboots out over time instead of triggering them all at once.")
 	flag.Parse()
@@ -68,6 +69,12 @@ func run() error {
 	db, err := db.InternalDBInit(settings.DbConfig)
 	if err != nil {
 		return fmt.Errorf("there was an error with the DB. Error: %s", err.Error())
+	}
+
+	// InternalDBInit only migrates models known at dependency-pin time;
+	// migrate new cmd/tasks models separately.
+	if err := db.AutoMigrate(&tasksElasticache.EngineMajorVersionNotification{}); err != nil {
+		return fmt.Errorf("there was an error migrating cmd/tasks models. Error: %s", err.Error())
 	}
 
 	cfg, err := awsConfig.LoadDefaultConfig(
@@ -153,15 +160,45 @@ func run() error {
 	if *actionPtr == "apply-elasticache-service-updates" {
 		if slices.Contains(services, "elasticache") {
 			elasticacheClient := elasticache.NewFromConfig(cfg)
+
+			// Notify before applying: customers need the lead time before
+			// an update becomes apply-eligible.
+			cfClient, err := tasksElasticache.NewCFNotifyClient(settings.CfApiUrl, settings.CfApiClientId, settings.CfApiClientSecret)
+			if err != nil {
+				return fmt.Errorf("could not initialize CF client for notifications: %w", err)
+			}
+			smtpCfg, err := loadSMTPConfig()
+			if err != nil {
+				return fmt.Errorf("could not load SMTP config for notifications: %w", err)
+			}
+			m := mailer.New(mailer.Config{
+				From:     smtpCfg.From,
+				Host:     smtpCfg.Host,
+				Port:     smtpCfg.Port,
+				User:     smtpCfg.User,
+				Password: smtpCfg.Password,
+			})
+			notifyErr := tasksElasticache.NotifyUpcomingElasticacheEngineMajorVersionUpdates(
+				db, elasticacheClient, cfClient, m,
+				tasksElasticache.NotifyOptions{DryRun: *dryRunPtr},
+			)
+			if notifyErr != nil {
+				// Don't block apply on notify failure, but don't swallow it.
+				log.Printf("error sending engine-major-version-update notifications: %s", notifyErr)
+			}
+
 			opts := tasksElasticache.ApplyOptions{
 				BatchSize:    *batchSizePtr,
 				StaggerDelay: *staggerDelayPtr,
 				DryRun:       *dryRunPtr,
 				Sleep:        time.Sleep,
 			}
-			err := tasksElasticache.ApplyElasticacheServiceUpdates(db, elasticacheClient, opts)
+			err = tasksElasticache.ApplyElasticacheServiceUpdates(db, elasticacheClient, opts)
 			if err != nil {
-				return err
+				return errors.Join(notifyErr, err)
+			}
+			if notifyErr != nil {
+				return notifyErr
 			}
 		}
 	}

@@ -103,6 +103,7 @@ func testOptions(batchSize int, staggerDelay time.Duration) ApplyOptions {
 		BatchSize:    batchSize,
 		StaggerDelay: staggerDelay,
 		Sleep:        func(time.Duration) {},
+		Now:          time.Now,
 	}
 }
 
@@ -204,8 +205,84 @@ func TestApplyOptionsNormalized(t *testing.T) {
 			if got.Sleep == nil {
 				t.Fatal("expected normalized Sleep to never be nil")
 			}
+			if got.Now == nil {
+				t.Fatal("expected normalized Now to never be nil")
+			}
 		})
 	}
+}
+
+func TestIsApplyEligible(t *testing.T) {
+	now := time.Date(2026, 12, 9, 0, 0, 0, 0, time.UTC)
+
+	testCases := map[string]struct {
+		action outstandingAction
+		want   bool
+	}{
+		"security update is always eligible": {
+			action: outstandingAction{ServiceUpdateType: elasticacheTypes.ServiceUpdateTypeSecurityUpdate},
+			want:   true,
+		},
+		"engine major version update, 31 days before apply-by date, is not yet eligible": {
+			action: outstandingAction{
+				ServiceUpdateType: ServiceUpdateTypeEngineMajorVersionUpdate,
+				ApplyByDate:       timePtr(now.Add(31 * 24 * time.Hour)),
+			},
+			want: false,
+		},
+		"engine major version update, exactly 30 days before apply-by date, is eligible": {
+			action: outstandingAction{
+				ServiceUpdateType: ServiceUpdateTypeEngineMajorVersionUpdate,
+				ApplyByDate:       timePtr(now.Add(30 * 24 * time.Hour)),
+			},
+			want: true,
+		},
+		"engine major version update, 1 day before apply-by date, is eligible": {
+			action: outstandingAction{
+				ServiceUpdateType: ServiceUpdateTypeEngineMajorVersionUpdate,
+				ApplyByDate:       timePtr(now.Add(24 * time.Hour)),
+			},
+			want: true,
+		},
+		"engine major version update, past the apply-by date, is still eligible": {
+			action: outstandingAction{
+				ServiceUpdateType: ServiceUpdateTypeEngineMajorVersionUpdate,
+				ApplyByDate:       timePtr(now.Add(-24 * time.Hour)),
+			},
+			want: true,
+		},
+		"engine major version update with no apply-by date is never eligible": {
+			action: outstandingAction{
+				ServiceUpdateType: ServiceUpdateTypeEngineMajorVersionUpdate,
+				ApplyByDate:       nil,
+			},
+			want: false,
+		},
+		"unknown/other update type is never eligible": {
+			action: outstandingAction{
+				ServiceUpdateType: elasticacheTypes.ServiceUpdateType("some-other-type"),
+				ApplyByDate:       timePtr(now.Add(-24 * time.Hour)),
+			},
+			want: false,
+		},
+		"empty/unset update type is never eligible": {
+			action: outstandingAction{},
+			want:   false,
+		},
+	}
+
+	for name, test := range testCases {
+		t.Run(name, func(t *testing.T) {
+			got := isApplyEligible(test.action, now)
+			if got != test.want {
+				t.Fatalf("expected isApplyEligible = %v, got %v", test.want, got)
+			}
+		})
+	}
+}
+
+func timePtr(t time.Time) *time.Time {
+	return &t
 }
 
 func TestDescribeOutstandingServiceUpdates(t *testing.T) {
@@ -224,8 +301,8 @@ func TestDescribeOutstandingServiceUpdates(t *testing.T) {
 			mockClient: &mockElasticacheServiceUpdatesClient{
 				describeUpdateActionsOutput: &elasticache.DescribeUpdateActionsOutput{
 					UpdateActions: []elasticacheTypes.UpdateAction{
-						{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable},
-						{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-2"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable},
+						{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: elasticacheTypes.ServiceUpdateTypeSecurityUpdate},
+						{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-2"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: elasticacheTypes.ServiceUpdateTypeSecurityUpdate},
 					},
 				},
 			},
@@ -238,9 +315,9 @@ func TestDescribeOutstandingServiceUpdates(t *testing.T) {
 			mockClient: &mockElasticacheServiceUpdatesClient{
 				describeUpdateActionsOutput: &elasticache.DescribeUpdateActionsOutput{
 					UpdateActions: []elasticacheTypes.UpdateAction{
-						{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable},
-						{ServiceUpdateName: aws.String("update-2"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable},
-						{ServiceUpdateName: aws.String("update-2"), ReplicationGroupId: aws.String("cluster-2"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable},
+						{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: elasticacheTypes.ServiceUpdateTypeSecurityUpdate},
+						{ServiceUpdateName: aws.String("update-2"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: elasticacheTypes.ServiceUpdateTypeSecurityUpdate},
+						{ServiceUpdateName: aws.String("update-2"), ReplicationGroupId: aws.String("cluster-2"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: elasticacheTypes.ServiceUpdateTypeSecurityUpdate},
 					},
 				},
 			},
@@ -261,8 +338,8 @@ func TestDescribeOutstandingServiceUpdates(t *testing.T) {
 			mockClient: &mockElasticacheServiceUpdatesClient{
 				describeUpdateActionsOutput: &elasticache.DescribeUpdateActionsOutput{
 					UpdateActions: []elasticacheTypes.UpdateAction{
-						{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable},
-						{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-2"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusWaitingToStart, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable},
+						{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: elasticacheTypes.ServiceUpdateTypeSecurityUpdate},
+						{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-2"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusWaitingToStart, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: elasticacheTypes.ServiceUpdateTypeSecurityUpdate},
 						{ServiceUpdateName: aws.String("update-2"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusComplete},
 						{ServiceUpdateName: aws.String("update-3"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusInProgress},
 					},
@@ -277,7 +354,7 @@ func TestDescribeOutstandingServiceUpdates(t *testing.T) {
 			mockClient: &mockElasticacheServiceUpdatesClient{
 				describeUpdateActionsOutput: &elasticache.DescribeUpdateActionsOutput{
 					UpdateActions: []elasticacheTypes.UpdateAction{
-						{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-0"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable},
+						{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-0"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: elasticacheTypes.ServiceUpdateTypeSecurityUpdate},
 					},
 				},
 			},
@@ -304,7 +381,7 @@ func TestDescribeOutstandingServiceUpdates(t *testing.T) {
 					UpdateActions: []elasticacheTypes.UpdateAction{
 						{ServiceUpdateName: aws.String("update-expired"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusExpired},
 						{ServiceUpdateName: aws.String("update-cancelled"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusWaitingToStart, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusCancelled},
-						{ServiceUpdateName: aws.String("update-available"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable},
+						{ServiceUpdateName: aws.String("update-available"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: elasticacheTypes.ServiceUpdateTypeSecurityUpdate},
 					},
 				},
 			},
@@ -313,11 +390,76 @@ func TestDescribeOutstandingServiceUpdates(t *testing.T) {
 				"update-available": {"cluster-1"},
 			},
 		},
+		// Regression test: this job must only ever auto-apply
+		// security-update updates unconditionally. Other disruptive
+		// update types (e.g. generic engine upgrades/migrations) are
+		// never auto-applied, regardless of apply-by date.
+		"non-security-update service update types (e.g. an engine upgrade/migration) are never auto-applied": {
+			mockClient: &mockElasticacheServiceUpdatesClient{
+				describeUpdateActionsOutput: &elasticache.DescribeUpdateActionsOutput{
+					UpdateActions: []elasticacheTypes.UpdateAction{
+						{ServiceUpdateName: aws.String("update-security"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: elasticacheTypes.ServiceUpdateTypeSecurityUpdate},
+						{ServiceUpdateName: aws.String("update-engine-migration"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: elasticacheTypes.ServiceUpdateType("engine-upgrade")},
+						{ServiceUpdateName: aws.String("update-unknown-type"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable},
+					},
+				},
+			},
+			groupIDs: []string{"cluster-1"},
+			expectUpdates: outstandingUpdatesByName{
+				"update-security": {"cluster-1"},
+			},
+		},
+		// Regression test: an engine-major-version-update must never be
+		// auto-applied outside its 30-day apply window, even though it's
+		// discovered as outstanding well before then (customers need the
+		// full notice period -- see TestIsApplyEligible for the window
+		// boundaries).
+		"engine-major-version-update outside its apply window is not auto-applied": {
+			mockClient: &mockElasticacheServiceUpdatesClient{
+				describeUpdateActionsOutput: &elasticache.DescribeUpdateActionsOutput{
+					UpdateActions: []elasticacheTypes.UpdateAction{
+						{ServiceUpdateName: aws.String("update-major-version"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: ServiceUpdateTypeEngineMajorVersionUpdate, ServiceUpdateRecommendedApplyByDate: aws.Time(time.Now().Add(60 * 24 * time.Hour))},
+					},
+				},
+			},
+			groupIDs:      []string{"cluster-1"},
+			expectUpdates: outstandingUpdatesByName{},
+		},
+		// Regression test: once inside the 30-day apply window, the
+		// engine-major-version-update becomes auto-applicable just like a
+		// security update.
+		"engine-major-version-update inside its apply window is auto-applied": {
+			mockClient: &mockElasticacheServiceUpdatesClient{
+				describeUpdateActionsOutput: &elasticache.DescribeUpdateActionsOutput{
+					UpdateActions: []elasticacheTypes.UpdateAction{
+						{ServiceUpdateName: aws.String("update-major-version"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: ServiceUpdateTypeEngineMajorVersionUpdate, ServiceUpdateRecommendedApplyByDate: aws.Time(time.Now().Add(10 * 24 * time.Hour))},
+					},
+				},
+			},
+			groupIDs: []string{"cluster-1"},
+			expectUpdates: outstandingUpdatesByName{
+				"update-major-version": {"cluster-1"},
+			},
+		},
+		// Regression test: an engine-major-version-update with no apply-by
+		// date at all must never be auto-applied -- there's nothing to gate
+		// the notice period on.
+		"engine-major-version-update with no apply-by date is never auto-applied": {
+			mockClient: &mockElasticacheServiceUpdatesClient{
+				describeUpdateActionsOutput: &elasticache.DescribeUpdateActionsOutput{
+					UpdateActions: []elasticacheTypes.UpdateAction{
+						{ServiceUpdateName: aws.String("update-major-version"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: ServiceUpdateTypeEngineMajorVersionUpdate},
+					},
+				},
+			},
+			groupIDs:      []string{"cluster-1"},
+			expectUpdates: outstandingUpdatesByName{},
+		},
 	}
 
 	for name, test := range testCases {
 		t.Run(name, func(t *testing.T) {
-			updates, err := describeOutstandingServiceUpdates(test.mockClient, test.groupIDs)
+			updates, err := describeOutstandingServiceUpdates(test.mockClient, test.groupIDs, time.Now())
 			if err != nil && !test.expectErr {
 				t.Fatal(err)
 			}
@@ -444,6 +586,18 @@ func TestApplyOneBatch(t *testing.T) {
 			batch:     applyBatch{ServiceUpdateName: "update-1", ReplicationGroupIDs: []string{"cluster-1", "cluster-2"}},
 			expectErr: true,
 		},
+		"unprocessed because it was already applied (status complete) is not an error": {
+			mockClient: &mockElasticacheServiceUpdatesClient{
+				batchApplyOutputs: map[string]*elasticache.BatchApplyUpdateActionOutput{
+					"update-1": {
+						UnprocessedUpdateActions: []elasticacheTypes.UnprocessedUpdateAction{
+							{ReplicationGroupId: aws.String("cluster-2"), ErrorMessage: aws.String("The update action is not in a valid status. Current status: complete.")},
+						},
+					},
+				},
+			},
+			batch: applyBatch{ServiceUpdateName: "update-1", ReplicationGroupIDs: []string{"cluster-1", "cluster-2"}},
+		},
 		"api call error": {
 			mockClient: &mockElasticacheServiceUpdatesClient{
 				batchApplyErrs: map[string]error{
@@ -512,9 +666,9 @@ func TestApplyElasticacheServiceUpdates(t *testing.T) {
 		mockClient := &mockElasticacheServiceUpdatesClient{
 			describeUpdateActionsOutput: &elasticache.DescribeUpdateActionsOutput{
 				UpdateActions: []elasticacheTypes.UpdateAction{
-					{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable},
-					{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-2"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable},
-					{ServiceUpdateName: aws.String("update-2"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable},
+					{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: elasticacheTypes.ServiceUpdateTypeSecurityUpdate},
+					{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-2"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: elasticacheTypes.ServiceUpdateTypeSecurityUpdate},
+					{ServiceUpdateName: aws.String("update-2"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: elasticacheTypes.ServiceUpdateTypeSecurityUpdate},
 				},
 			},
 		}
@@ -535,8 +689,8 @@ func TestApplyElasticacheServiceUpdates(t *testing.T) {
 		mockClient := &mockElasticacheServiceUpdatesClient{
 			describeUpdateActionsOutput: &elasticache.DescribeUpdateActionsOutput{
 				UpdateActions: []elasticacheTypes.UpdateAction{
-					{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable},
-					{ServiceUpdateName: aws.String("update-2"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable},
+					{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: elasticacheTypes.ServiceUpdateTypeSecurityUpdate},
+					{ServiceUpdateName: aws.String("update-2"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: elasticacheTypes.ServiceUpdateTypeSecurityUpdate},
 				},
 			},
 			batchApplyErrs: map[string]error{
@@ -581,7 +735,7 @@ func TestApplyElasticacheServiceUpdates(t *testing.T) {
 		mockClient := &mockElasticacheServiceUpdatesClient{
 			describeUpdateActionsOutput: &elasticache.DescribeUpdateActionsOutput{
 				UpdateActions: []elasticacheTypes.UpdateAction{
-					{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-0"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable},
+					{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-0"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: elasticacheTypes.ServiceUpdateTypeSecurityUpdate},
 				},
 			},
 		}
@@ -617,6 +771,7 @@ func TestApplyElasticacheServiceUpdates(t *testing.T) {
 				ReplicationGroupId:  aws.String(id),
 				UpdateActionStatus:  elasticacheTypes.UpdateActionStatusNotApplied,
 				ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable,
+				ServiceUpdateType:   elasticacheTypes.ServiceUpdateTypeSecurityUpdate,
 			})
 		}
 
@@ -650,8 +805,8 @@ func TestApplyElasticacheServiceUpdates(t *testing.T) {
 		mockClient := &mockElasticacheServiceUpdatesClient{
 			describeUpdateActionsOutput: &elasticache.DescribeUpdateActionsOutput{
 				UpdateActions: []elasticacheTypes.UpdateAction{
-					{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable},
-					{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-2"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable},
+					{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-1"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: elasticacheTypes.ServiceUpdateTypeSecurityUpdate},
+					{ServiceUpdateName: aws.String("update-1"), ReplicationGroupId: aws.String("cluster-2"), UpdateActionStatus: elasticacheTypes.UpdateActionStatusNotApplied, ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable, ServiceUpdateType: elasticacheTypes.ServiceUpdateTypeSecurityUpdate},
 				},
 			},
 		}
@@ -686,6 +841,7 @@ func TestApplyElasticacheServiceUpdates(t *testing.T) {
 				ReplicationGroupId:  aws.String(id),
 				UpdateActionStatus:  elasticacheTypes.UpdateActionStatusNotApplied,
 				ServiceUpdateStatus: elasticacheTypes.ServiceUpdateStatusAvailable,
+				ServiceUpdateType:   elasticacheTypes.ServiceUpdateTypeSecurityUpdate,
 			})
 		}
 

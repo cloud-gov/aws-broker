@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -20,6 +21,36 @@ import (
 var outstandingUpdateActionStatuses = []elasticacheTypes.UpdateActionStatus{
 	elasticacheTypes.UpdateActionStatusNotApplied,
 	elasticacheTypes.UpdateActionStatusWaitingToStart,
+}
+
+const ServiceUpdateTypeEngineMajorVersionUpdate = elasticacheTypes.ServiceUpdateType("engine-major-version-update")
+const EngineMajorVersionApplyWindow = 30 * 24 * time.Hour
+const EngineMajorVersionNotifyLeadTime = 7 * 24 * time.Hour
+const EngineMajorVersionNotifyWindow = EngineMajorVersionApplyWindow + EngineMajorVersionNotifyLeadTime
+
+type outstandingAction struct {
+	ServiceUpdateName  string
+	ReplicationGroupID string
+	ServiceUpdateType  elasticacheTypes.ServiceUpdateType
+	ApplyByDate        *time.Time
+}
+
+func isApplyEligible(action outstandingAction, now time.Time) bool {
+	switch action.ServiceUpdateType {
+	case elasticacheTypes.ServiceUpdateTypeSecurityUpdate:
+		return true
+	case ServiceUpdateTypeEngineMajorVersionUpdate:
+		if action.ApplyByDate == nil {
+			return false
+		}
+		return !now.Before(action.ApplyByDate.Add(-EngineMajorVersionApplyWindow))
+	default:
+		return false
+	}
+}
+
+func isWithinNotifyWindow(applyByDate time.Time, now time.Time) bool {
+	return !now.Before(applyByDate.Add(-EngineMajorVersionNotifyWindow))
 }
 
 // AWS's hard limit on replication group IDs per API call.
@@ -41,6 +72,8 @@ type ApplyOptions struct {
 	DryRun bool
 	// Sleep defaults to time.Sleep; overridable in tests.
 	Sleep func(time.Duration)
+	// Now defaults to time.Now; overridable in tests.
+	Now func() time.Time
 }
 
 // DefaultApplyOptions returns the recommended production settings.
@@ -50,6 +83,7 @@ func DefaultApplyOptions() ApplyOptions {
 		StaggerDelay: DefaultStaggerDelay,
 		DryRun:       false,
 		Sleep:        time.Sleep,
+		Now:          time.Now,
 	}
 }
 
@@ -63,6 +97,9 @@ func (opts ApplyOptions) normalized() ApplyOptions {
 	}
 	if opts.Sleep == nil {
 		opts.Sleep = time.Sleep
+	}
+	if opts.Now == nil {
+		opts.Now = time.Now
 	}
 	return opts
 }
@@ -103,6 +140,29 @@ func getBrokeredReplicationGroupIDs(db *gorm.DB) ([]string, error) {
 	return replicationGroupIDs, nil
 }
 
+// getBrokeredRedisInstancesByClusterID returns broker-managed Redis/Valkey
+// instances keyed by ClusterID.
+func getBrokeredRedisInstancesByClusterID(db *gorm.DB) (map[string]redis.RedisInstance, error) {
+	rows, err := db.Model(&redis.RedisInstance{}).Rows()
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	instances := map[string]redis.RedisInstance{}
+	for rows.Next() {
+		var redisInstance redis.RedisInstance
+		db.ScanRows(rows, &redisInstance)
+
+		if redisInstance.ClusterID == "" {
+			continue
+		}
+		instances[redisInstance.ClusterID] = redisInstance
+	}
+
+	return instances, nil
+}
+
 // outstandingUpdatesByName maps a service update name to the replication
 // groups that have it outstanding.
 type outstandingUpdatesByName map[string][]string
@@ -111,10 +171,10 @@ func isOutstandingUpdateActionStatus(status elasticacheTypes.UpdateActionStatus)
 	return slices.Contains(outstandingUpdateActionStatuses, status)
 }
 
-// describeOutstandingServiceUpdates returns outstanding service updates for
-// replicationGroupIDs, grouped by update name.
-func describeOutstandingServiceUpdates(elasticacheClient ElasticacheClientInterface, replicationGroupIDs []string) (outstandingUpdatesByName, error) {
-	updates := outstandingUpdatesByName{}
+// discoverOutstandingActions returns all outstanding AWS update actions for
+// replicationGroupIDs, regardless of type.
+func discoverOutstandingActions(elasticacheClient ElasticacheClientInterface, replicationGroupIDs []string) ([]outstandingAction, error) {
+	var actions []outstandingAction
 
 	for _, chunk := range chunkStrings(replicationGroupIDs, maxReplicationGroupIDsPerRequest) {
 		input := &elasticache.DescribeUpdateActionsInput{
@@ -137,8 +197,12 @@ func describeOutstandingServiceUpdates(elasticacheClient ElasticacheClientInterf
 				if action.ServiceUpdateStatus != elasticacheTypes.ServiceUpdateStatusAvailable {
 					continue
 				}
-				name := *action.ServiceUpdateName
-				updates[name] = append(updates[name], *action.ReplicationGroupId)
+				actions = append(actions, outstandingAction{
+					ServiceUpdateName:  *action.ServiceUpdateName,
+					ReplicationGroupID: *action.ReplicationGroupId,
+					ServiceUpdateType:  action.ServiceUpdateType,
+					ApplyByDate:        action.ServiceUpdateRecommendedApplyByDate,
+				})
 			}
 
 			if output.Marker == nil || *output.Marker == "" {
@@ -146,6 +210,26 @@ func describeOutstandingServiceUpdates(elasticacheClient ElasticacheClientInterf
 			}
 			input.Marker = output.Marker
 		}
+	}
+
+	return actions, nil
+}
+
+// describeOutstandingServiceUpdates returns apply-eligible outstanding
+// updates, grouped by update name.
+func describeOutstandingServiceUpdates(elasticacheClient ElasticacheClientInterface, replicationGroupIDs []string, now time.Time) (outstandingUpdatesByName, error) {
+	actions, err := discoverOutstandingActions(elasticacheClient, replicationGroupIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	updates := outstandingUpdatesByName{}
+	for _, action := range actions {
+		if !isApplyEligible(action, now) {
+			log.Printf("skipping elasticache service update %s for replication group %s: update type %q is not currently eligible to auto-apply (requires manual review or is not yet within its apply window)", action.ServiceUpdateName, action.ReplicationGroupID, action.ServiceUpdateType)
+			continue
+		}
+		updates[action.ServiceUpdateName] = append(updates[action.ServiceUpdateName], action.ReplicationGroupID)
 	}
 
 	return updates, nil
@@ -171,6 +255,14 @@ func planApplyBatches(outstandingUpdates outstandingUpdatesByName, batchSize int
 	return batches
 }
 
+// isAlreadyCompleteError reports whether an UnprocessedUpdateAction's error
+// message indicates the update action was already in a terminal "complete"
+// status, rather than a genuine failure to apply.
+func isAlreadyCompleteError(errorMessage string) bool {
+	msg := strings.ToLower(errorMessage)
+	return strings.Contains(msg, "not in a valid status") && strings.Contains(msg, "complete")
+}
+
 // applyOneBatch issues a single BatchApplyUpdateAction call for batch.
 func applyOneBatch(elasticacheClient ElasticacheClientInterface, batch applyBatch) error {
 	log.Printf("applying elasticache service update %s to replication groups: %v", batch.ServiceUpdateName, batch.ReplicationGroupIDs)
@@ -193,6 +285,17 @@ func applyOneBatch(elasticacheClient ElasticacheClientInterface, batch applyBatc
 		if unprocessed.ErrorMessage != nil {
 			errorMessage = *unprocessed.ErrorMessage
 		}
+
+		// AWS can report an update as outstanding when we describe it, then
+		// finish applying it (e.g. via auto-apply or a concurrent run)
+		// before we get to this apply call. That race leaves the update
+		// already complete, which is the desired end state -- log it, but
+		// don't treat it as a failure.
+		if isAlreadyCompleteError(errorMessage) {
+			log.Printf("service update %s was already complete for replication group %s, nothing to do", batch.ServiceUpdateName, replicationGroupID)
+			continue
+		}
+
 		log.Printf("service update %s was not processed for replication group %s: %s", batch.ServiceUpdateName, replicationGroupID, errorMessage)
 		errs = errors.Join(errs, fmt.Errorf("service update %s not processed for replication group %s: %s", batch.ServiceUpdateName, replicationGroupID, errorMessage))
 	}
@@ -208,11 +311,9 @@ func applyOneBatch(elasticacheClient ElasticacheClientInterface, batch applyBatc
 	return errs
 }
 
-// ApplyElasticacheServiceUpdates applies outstanding ElastiCache service
-// updates to every Redis/Valkey replication group this broker manages,
-// across all orgs/spaces. Updates are applied in batches of opts.BatchSize,
-// paced opts.StaggerDelay apart, to bound simultaneous failovers/reboots.
-// If opts.DryRun is true, it only logs the plan without applying anything.
+// ApplyElasticacheServiceUpdates applies apply-eligible ElastiCache service
+// updates to every broker-managed replication group. Batched and staggered
+// to bound simultaneous failovers/reboots. DryRun logs the plan only.
 func ApplyElasticacheServiceUpdates(db *gorm.DB, elasticacheClient ElasticacheClientInterface, opts ApplyOptions) error {
 	opts = opts.normalized()
 
@@ -226,13 +327,13 @@ func ApplyElasticacheServiceUpdates(db *gorm.DB, elasticacheClient ElasticacheCl
 		return nil
 	}
 
-	outstandingUpdates, err := describeOutstandingServiceUpdates(elasticacheClient, replicationGroupIDs)
+	outstandingUpdates, err := describeOutstandingServiceUpdates(elasticacheClient, replicationGroupIDs, opts.Now())
 	if err != nil {
 		return err
 	}
 
 	if len(outstandingUpdates) == 0 {
-		log.Printf("no outstanding elasticache service updates found for %d broker-managed replication groups", len(replicationGroupIDs))
+		log.Printf("no apply-eligible elasticache service updates found for %d broker-managed replication groups", len(replicationGroupIDs))
 		return nil
 	}
 

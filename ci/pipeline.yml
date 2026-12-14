@@ -114,6 +114,11 @@ jobs:
             CF_API_CLIENT_SECRET: ((development-cf-api-client-secret))
             ENVIRONMENT: ((development-environment))
             GO_INSTALL_PACKAGE_SPEC: github.com/cloud-gov/aws-broker/cmd/tasks
+            SMTP_FROM: ((development-smtp-from))
+            SMTP_HOST: ((development-smtp-host))
+            SMTP_PORT: ((development-smtp-port))
+            SMTP_USER: ((development-smtp-user))
+            SMTP_PASSWORD: ((development-smtp-password))
 
         on_failure:
           put: slack
@@ -316,6 +321,16 @@ jobs:
                 SERVICE_PLAN: redis-dev
                 OLD_VERSION: "8.2"
                 NEW_VERSION: "9.1"
+
+            - task: smoke-test-apply-elasticache-service-updates
+              file: aws-broker-app/ci/run-smoke-test-apply-elasticache-service-updates.yml
+              image: general-task
+              params:
+                CF_API_URL: ((development-cf-api-url))
+                CF_USERNAME: ((development-cf-deploy-username))
+                CF_PASSWORD: ((development-cf-deploy-password))
+                CF_ORGANIZATION: ((development-cf-organization))
+                CF_SPACE: ((development-cf-space))
     on_failure:
       put: slack
       params:
@@ -998,6 +1013,11 @@ jobs:
             CF_API_CLIENT_SECRET: ((staging-cf-api-client-secret))
             ENVIRONMENT: ((staging-environment))
             GO_INSTALL_PACKAGE_SPEC: github.com/cloud-gov/aws-broker/cmd/tasks
+            SMTP_FROM: ((staging-smtp-from))
+            SMTP_HOST: ((staging-smtp-host))
+            SMTP_PORT: ((staging-smtp-port))
+            SMTP_USER: ((staging-smtp-user))
+            SMTP_PASSWORD: ((staging-smtp-password))
 
         on_failure:
           put: slack
@@ -1501,6 +1521,16 @@ jobs:
                 OLD_VERSION: "8.2"
                 NEW_ENGINE: "valkey"
                 NEW_VERSION: "9.1"
+
+            - task: smoke-test-apply-elasticache-service-updates
+              file: aws-broker-app/ci/run-smoke-test-apply-elasticache-service-updates.yml
+              image: general-task
+              params:
+                CF_API_URL: ((staging-cf-api-url))
+                CF_USERNAME: ((staging-cf-deploy-username))
+                CF_PASSWORD: ((staging-cf-deploy-password))
+                CF_ORGANIZATION: ((staging-cf-organization))
+                CF_SPACE: ((staging-cf-space))
     on_failure:
       put: slack
       params:
@@ -1834,6 +1864,11 @@ jobs:
             CF_API_CLIENT_SECRET: ((production-cf-api-client-secret))
             ENVIRONMENT: ((production-environment))
             GO_INSTALL_PACKAGE_SPEC: github.com/cloud-gov/aws-broker/cmd/tasks
+            SMTP_FROM: ((prod-smtp-from))
+            SMTP_HOST: ((prod-smtp-host))
+            SMTP_PORT: ((prod-smtp-port))
+            SMTP_USER: ((prod-smtp-user))
+            SMTP_PASSWORD: ((prod-smtp-password))
 
         on_failure:
           put: slack
@@ -2250,6 +2285,7 @@ jobs:
                 OLD_VERSION: "8.2"
                 NEW_ENGINE: "valkey"
                 NEW_VERSION: "9.1"
+
             - task: smoke-tests-unbound-elasticsearch
               file: aws-broker-app/ci/run-smoke-test-unbound.yml
               image: general-task
