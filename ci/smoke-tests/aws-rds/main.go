@@ -100,13 +100,13 @@ func openAndTest(dbType string, dsn interface{}) {
 	yes, err := strconv.ParseBool(f)
 	if yes {
 		// test a function.
-		if _, err := db.Exec("create function hello(id INT) returns CHAR(50) return 'foobar'", 1); err != nil {
+		if _, err := db.Exec("create function hello(id INT) returns CHAR(50) return 'foobar'"); err != nil {
 			panic(err)
 		}
 	}
 
 	// cleanup
-	if _, err := db.Exec("drop table smoke", 1); err != nil {
+	if _, err := db.Exec("drop table smoke"); err != nil {
 		panic(err)
 	}
 }
