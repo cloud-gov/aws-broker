@@ -12,8 +12,8 @@ import (
 	"github.com/cloudfoundry-community/go-cfenv"
 	"github.com/go-sql-driver/mysql"
 	_ "github.com/go-sql-driver/mysql"
+	_ "github.com/godror/godror"
 	_ "github.com/lib/pq"
-	_ "gopkg.in/goracle.v2"
 )
 
 func main() {
@@ -44,7 +44,7 @@ func main() {
 	case strings.Contains(dbType, "mysql"):
 		openAndTest("mysql", fmtMysql(svc))
 	case strings.Contains(dbType, "oracle"):
-		openAndTest("goracle", svc.Credentials["uri"].(string))
+		openAndTest("godror", svc.Credentials["uri"].(string))
 	default:
 		panic(fmt.Sprintf("smoke test: unrecognised DB_TYPE %q", dbType))
 	}
@@ -81,7 +81,7 @@ func openAndTest(dbType string, dsn interface{}) {
 		panic(err)
 	}
 
-	if dbType == "goracle" {
+	if dbType == "godror" {
 		oracleSql(db)
 		return
 	}
