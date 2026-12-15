@@ -194,6 +194,7 @@ get_test_id() {
 download_oracle_instant_client() {
   if [ -d "instantclient" ]; then
     echo "Already have Oracle Instant Client downloaded."
+    return 0
   fi
   # Download Oracle Instant Client which is necessary
   # making connections to Oracle database from the smoke test app
