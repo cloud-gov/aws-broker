@@ -104,16 +104,17 @@ func runMySQLSmokeTest(db *sql.DB) {
 		panic(err)
 	}
 
-	f := os.Getenv("ENABLE_FUNCTIONS")
-	yes, err := strconv.ParseBool(f)
-	if err != nil {
-		panic(err)
-	}
-
-	if yes {
-		// test a function.
-		if _, err := db.Exec("create function hello(id INT) returns CHAR(50) return 'foobar'"); err != nil {
+	if f := os.Getenv("ENABLE_FUNCTIONS"); f != "" {
+		yes, err := strconv.ParseBool(f)
+		if err != nil {
 			panic(err)
+		}
+
+		if yes {
+			// test a function.
+			if _, err := db.Exec("create function hello(id INT) returns CHAR(50) return 'foobar'"); err != nil {
+				panic(err)
+			}
 		}
 	}
 
