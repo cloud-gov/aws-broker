@@ -20,7 +20,7 @@ delete_existing_service "$SERVICE_NAME"
 # change into the directory and push the app without starting it.
 pushd aws-broker-app/ci/smoke-tests/aws-rds
 
-if echo "$SERVICE_PLAN" | grep oracle >/dev/null; then
+if echo "$DB_TYPE" | grep oracle >/dev/null; then
   # Download Oracle Instant Client which is necessary
   # making connections to Oracle database from the smoke test app
   wget https://download.oracle.com/otn_software/linux/instantclient/1933000/instantclient-basiclite-linux.x64-19.33.0.0.0dbru.zip
