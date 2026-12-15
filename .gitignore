@@ -17,3 +17,5 @@ go.work
 go.work.sum
 
 *.sqlite*
+
+ci/smoke-tests/aws-rds/instantclient*
