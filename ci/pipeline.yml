@@ -1547,6 +1547,20 @@ jobs:
                 OLD_VERSION: "8.2"
                 NEW_ENGINE: "valkey"
                 NEW_VERSION: "9.1"
+
+            - task: smoke-tests-redis-cluster-3shard
+              file: aws-broker-app/ci/run-smoke-test-task.yml
+              image: general-task
+              params:
+                BROKER_NAME: ((staging-broker-name))
+                CF_API_URL: ((staging-cf-api-url))
+                CF_USERNAME: ((staging-cf-deploy-username))
+                CF_PASSWORD: ((staging-cf-deploy-password))
+                CF_ORGANIZATION: ((staging-tests-cf-organization))
+                CF_SPACE: ((staging-tests-cf-space))
+                SERVICE_NAME: aws-elasticache-redis
+                SERVICE_PLAN: redis-cluster-3shard
+                REGION: ((staging-aws-default-region))
     on_failure:
       put: slack
       params:
@@ -2312,6 +2326,20 @@ jobs:
                 OLD_VERSION: "8.2"
                 NEW_ENGINE: "valkey"
                 NEW_VERSION: "9.1"
+
+            - task: smoke-tests-redis-cluster-3shard
+              file: aws-broker-app/ci/run-smoke-test-task.yml
+              image: general-task
+              params:
+                BROKER_NAME: ((prod-broker-name))
+                CF_API_URL: ((prod-cf-api-url))
+                CF_USERNAME: ((prod-cf-deploy-username))
+                CF_PASSWORD: ((prod-cf-deploy-password))
+                CF_ORGANIZATION: ((prod-tests-cf-organization))
+                CF_SPACE: ((prod-tests-cf-space))
+                SERVICE_NAME: aws-elasticache-redis
+                SERVICE_PLAN: redis-cluster-3shard
+                REGION: ((prod-aws-default-region))
             - task: smoke-tests-unbound-elasticsearch
               file: aws-broker-app/ci/run-smoke-test-unbound.yml
               image: general-task
