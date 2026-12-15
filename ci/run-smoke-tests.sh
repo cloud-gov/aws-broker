@@ -19,18 +19,7 @@ delete_existing_service "$SERVICE_NAME"
 
 # change into the directory and push the app without starting it.
 pushd aws-broker-app/ci/smoke-tests/aws-rds
-
-if echo "$DB_TYPE" | grep oracle >/dev/null; then
-  # Download Oracle Instant Client which is necessary
-  # making connections to Oracle database from the smoke test app
-  wget https://download.oracle.com/otn_software/linux/instantclient/1933000/instantclient-basiclite-linux.x64-19.33.0.0.0dbru.zip
-  unzip instantclient-basiclite-linux.x64-19.33.0.0.0dbru.zip -d instantclient
-  # Move downloaded instant client to predictable location
-  mv instantclient/instantclient_*/* instantclient
-  rm instantclient-basiclite-linux.x64-19.33.0.0.0dbru.zip
-fi
-
-cf push "$APP_NAME" -f manifest.yml --var rds-service="$SERVICE_NAME" --no-start
+push_rds_smoke_test_app "$APP_NAME" "$SERVICE_NAME" "$DB_TYPE" --no-start
 
 # set some variables that it needs
 cf set-env "$APP_NAME" DB_TYPE "$DB_TYPE"
@@ -49,7 +38,7 @@ wait_for_service_instance_success_with_timeout "$SERVICE_NAME" "$WAIT_TIMEOUT"
 wait_for_service_bindable "$APP_NAME" "$SERVICE_NAME"
 
 # wait for the app to start. if the app starts, it's passed the smoke test.
-cf push "$APP_NAME" --var rds-service="$SERVICE_NAME"
+push_rds_smoke_test_app "$APP_NAME" "$SERVICE_NAME" "$DB_TYPE"
 
 # Clean up app and service
 cf delete -f "$APP_NAME"

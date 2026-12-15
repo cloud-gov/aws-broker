@@ -2,13 +2,15 @@
 
 set -euxo pipefail
 
+# shellcheck disable=SC1091
 . aws-broker-app/ci/ci-utils.sh
 
 # Log in to CF
 login
 
-APP_NAME="smoke-tests-db-rotate-creds-$SERVICE_PLAN"
-SERVICE_NAME="rds-smoke-tests-db-rotate-creds-$SERVICE_PLAN"
+TEST_ID=$(get_test_id)
+APP_NAME="smoke-tests-db-rotate-creds-$SERVICE_PLAN-$TEST_ID"
+SERVICE_NAME="rds-smoke-tests-db-rotate-creds-$SERVICE_PLAN-$TEST_ID"
 
 # Clean up existing app and service if present
 cf delete -f "$APP_NAME"
@@ -16,7 +18,7 @@ delete_existing_service "$SERVICE_NAME"
 
 # change into the directory and push the app without starting it.
 pushd aws-broker-app/ci/smoke-tests/aws-rds
-cf push "smoke-tests-db-rotate-creds-${SERVICE_PLAN}" -f manifest.yml --var rds-service="$SERVICE_NAME" --no-start
+cf push "$APP_NAME" -f manifest.yml --var rds-service="$SERVICE_NAME" --no-start
 
 # set some variables that it needs
 cf set-env "$APP_NAME" DB_TYPE "$DB_TYPE"
