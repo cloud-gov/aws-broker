@@ -19,6 +19,17 @@ delete_existing_service "$SERVICE_NAME"
 
 # change into the directory and push the app without starting it.
 pushd aws-broker-app/ci/smoke-tests/aws-rds
+
+if [ "$DB_TYPE" == "oracle" ]; then
+  # Download Oracle Instant Client which is necessary
+  # making connections to Oracle database from the smoke test app
+  wget https://download.oracle.com/otn_software/linux/instantclient/1933000/instantclient-basiclite-linux.x64-19.33.0.0.0dbru.zip
+  unzip instantclient-basiclite-linux.x64-19.33.0.0.0dbru.zip -d instantclient
+  # Move downloaded instant client to predictable location
+  mv instantclient/instantclient_*/* instantclient
+  rm instantclient-basiclite-linux.x64-19.33.0.0.0dbru.zip
+fi
+
 cf push "$APP_NAME" -f manifest.yml --var rds-service="$SERVICE_NAME" --no-start
 
 # set some variables that it needs
