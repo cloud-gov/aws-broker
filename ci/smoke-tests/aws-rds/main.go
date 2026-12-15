@@ -39,12 +39,14 @@ func main() {
 	}
 
 	switch {
-	case strings.Contains("postgres", dbType):
+	case strings.Contains(dbType, "postgres"):
 		openAndTest("postgres", svc.Credentials["uri"].(string))
-	case strings.Contains("mysql", dbType):
+	case strings.Contains(dbType, "mysql"):
 		openAndTest("mysql", fmtMysql(svc))
-	case strings.Contains("oracle", dbType):
-		openAndTest("oracle", svc.Credentials["uri"].(string))
+	case strings.Contains(dbType, "oracle"):
+		openAndTest("goracle", svc.Credentials["uri"].(string))
+	default:
+		panic(fmt.Sprintf("smoke test: unrecognised DB_TYPE %q", dbType))
 	}
 
 	fmt.Printf("tested %s database, things look good, starting web server now.", dbType)
