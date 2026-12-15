@@ -81,11 +81,19 @@ func openAndTest(dbType string, dsn interface{}) {
 		panic(err)
 	}
 
-	if dbType == "godror" {
-		oracleSql(db)
-		return
+	switch dbType {
+	case "postgres":
+		runPostgreSQLSmokeTest(db)
+	case "mysql":
+		runMySQLSmokeTest(db)
+	case "godror":
+		runOracleSQLSmokeTest(db)
+	default:
+		panic(fmt.Sprintf("smoke test: unrecognised DB_TYPE %q", dbType))
 	}
+}
 
+func runMySQLSmokeTest(db *sql.DB) {
 	// create the table.
 	if _, err := db.Exec("create table smoke (id integer, name text)"); err != nil {
 		panic(err)
@@ -98,6 +106,10 @@ func openAndTest(dbType string, dsn interface{}) {
 
 	f := os.Getenv("ENABLE_FUNCTIONS")
 	yes, err := strconv.ParseBool(f)
+	if err != nil {
+		panic(err)
+	}
+
 	if yes {
 		// test a function.
 		if _, err := db.Exec("create function hello(id INT) returns CHAR(50) return 'foobar'"); err != nil {
@@ -111,8 +123,24 @@ func openAndTest(dbType string, dsn interface{}) {
 	}
 }
 
-// because it uses different types and stuff.
-func oracleSql(db *sql.DB) {
+func runPostgreSQLSmokeTest(db *sql.DB) {
+	// create the table.
+	if _, err := db.Exec("create table smoke (id integer, name text)"); err != nil {
+		panic(err)
+	}
+
+	// insert into the table.
+	if _, err := db.Exec("insert into smoke values ($1, 'smoke')", 1); err != nil {
+		panic(err)
+	}
+
+	// cleanup
+	if _, err := db.Exec("drop table smoke"); err != nil {
+		panic(err)
+	}
+}
+
+func runOracleSQLSmokeTest(db *sql.DB) {
 	if _, err := db.Exec("CREATE TABLE smoke (id integer, name varchar2(10))"); err != nil {
 		panic(err)
 	}
