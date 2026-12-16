@@ -2173,3 +2173,67 @@ elasticsearch:
       environment: (( grab meta.environment ))
       client: "the client"
       broker: "AWS broker"
+  - id: "ca65b955-6b3e-46a5-a815-bf95da987029"
+    name: "search-heavy-4xlarge"
+    description: "4X-Large Graviton OpenSearch - 3 master nodes with 4 data nodes"
+    metadata:
+      bullets:
+      - "4X-Large"
+      - "Graviton"
+      - "4 data nodes"
+      displayName: "4X-Large Graviton, 3 master nodes, 4 data nodes"
+    free: false
+    elasticsearchVersion: *default-opensearch-version
+    approvedMajorVersions: *approved-opensearch-versions
+    masterCount: 3
+    dataCount: 4
+    instanceType: m7g.4xlarge.search
+    instanceSizeRank: 60
+    masterInstanceType: m7g.large.search
+    volumeSize: 30
+    volumeType: gp3
+    masterEnabled: true
+    nodeToNodeEncryption: true
+    encryptAtRest: true
+    automatedSnapshotStartHour: 6
+    securityGroup: (( grab meta.elasticsearch.security_group ))
+    subnetID1az1: (( grab meta.elasticsearch.subnet_id1_az1 ))
+    subnetID2az2: (( grab meta.elasticsearch.subnet_id2_az2 ))
+    subnetID3az1: (( grab meta.elasticsearch.subnet_id3_az1 ))
+    subnetID4az2: (( grab meta.elasticsearch.subnet_id4_az2 ))
+    tags:
+      environment: (( grab meta.environment ))
+      client: "the client"
+      broker: "AWS broker"
+  - id: "f8c8d8b2-58e5-42e2-89d0-18e95e886740"
+    name: "search-heavy-4xlarge-ha"
+    description: "4X-Large Graviton OpenSearch - 3 master nodes with 6 data nodes"
+    metadata:
+      bullets:
+      - "4X-Large"
+      - "Graviton"
+      - "6 data nodes"
+      displayName: "4X-Large Graviton, 3 master nodes, 6 data nodes"
+    free: false
+    elasticsearchVersion: *default-opensearch-version
+    approvedMajorVersions: *approved-opensearch-versions
+    masterCount: 3
+    dataCount: 6
+    instanceType: m7g.4xlarge.search
+    instanceSizeRank: 60
+    masterInstanceType: m7g.large.search
+    volumeSize: 30
+    volumeType: gp3
+    masterEnabled: true
+    nodeToNodeEncryption: true
+    encryptAtRest: true
+    automatedSnapshotStartHour: 6
+    securityGroup: (( grab meta.elasticsearch.security_group ))
+    subnetID1az1: (( grab meta.elasticsearch.subnet_id1_az1 ))
+    subnetID2az2: (( grab meta.elasticsearch.subnet_id2_az2 ))
+    subnetID3az1: (( grab meta.elasticsearch.subnet_id3_az1 ))
+    subnetID4az2: (( grab meta.elasticsearch.subnet_id4_az2 ))
+    tags:
+      environment: (( grab meta.environment ))
+      client: "the client"
+      broker: "AWS broker"
