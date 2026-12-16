@@ -2,7 +2,7 @@
 applications:
   - buildpacks:
       - python_buildpack
-    disk_quota: 256mb
+    disk_quota: 512mb
     memory: 112MB
     command: (echo SUCCESS || echo FAIL) && sleep infinity
     no-route: true
