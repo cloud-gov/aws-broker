@@ -237,6 +237,22 @@ jobs:
             aws-rds:xlarge-gp-psql-m6-replica
           SERVICE_ORGANIZATION: ((enterprise-plan-cf-orgs-development))
 
+      - task: update-broker-cluster-plans
+        file: pipeline-tasks/register-service-broker-and-set-plan-visibility.yml
+        params:
+          CF_API_URL: ((development-cf-api-url))
+          CF_USERNAME: ((development-cf-deploy-username))
+          CF_PASSWORD: ((development-cf-deploy-password))
+          CF_ORGANIZATION: ((development-cf-organization))
+          CF_SPACE: ((development-cf-space))
+          BROKER_NAME: ((development-broker-name))
+          AUTH_USER: ((development-auth-user))
+          AUTH_PASS: ((development-auth-pass))
+          SERVICES: >-
+            aws-elasticache-redis:redis-cluster-3shard
+            aws-elasticache-redis:redis-cluster-5shard
+          SERVICE_ORGANIZATION: cloud-gov cloud-gov-operators
+
       - task: update-broker-replicas
         file: pipeline-tasks/register-service-broker-and-set-plan-visibility.yml
         params:
@@ -317,6 +333,20 @@ jobs:
                 SERVICE_PLAN: redis-dev
                 OLD_VERSION: "8.2"
                 NEW_VERSION: "9.1"
+
+            - task: smoke-tests-redis-cluster-3shard
+              file: aws-broker-app/ci/run-smoke-test-task.yml
+              image: general-task
+              params:
+                BROKER_NAME: ((development-broker-name))
+                CF_API_URL: ((development-cf-api-url))
+                CF_USERNAME: ((development-cf-deploy-username))
+                CF_PASSWORD: ((development-cf-deploy-password))
+                CF_ORGANIZATION: ((development-tests-cf-organization))
+                CF_SPACE: ((development-tests-cf-space))
+                SERVICE_NAME: aws-elasticache-redis
+                SERVICE_PLAN: redis-cluster-3shard
+                REGION: ((development-aws-default-region))
     on_failure:
       put: slack
       params:
@@ -1123,6 +1153,22 @@ jobs:
             aws-rds:xlarge-gp-psql-m6-replica
           SERVICE_ORGANIZATION: ((enterprise-plan-cf-orgs-staging))
 
+      - task: update-broker-cluster-plans
+        file: pipeline-tasks/register-service-broker-and-set-plan-visibility.yml
+        params:
+          CF_API_URL: ((staging-cf-api-url))
+          CF_USERNAME: ((staging-cf-deploy-username))
+          CF_PASSWORD: ((staging-cf-deploy-password))
+          CF_ORGANIZATION: ((staging-cf-organization))
+          CF_SPACE: ((staging-cf-space))
+          BROKER_NAME: ((staging-broker-name))
+          AUTH_USER: ((staging-auth-user))
+          AUTH_PASS: ((staging-auth-pass))
+          SERVICES: >-
+            aws-elasticache-redis:redis-cluster-3shard
+            aws-elasticache-redis:redis-cluster-5shard
+          SERVICE_ORGANIZATION: cloud-gov cloud-gov-operators
+
       - task: update-broker-replicas
         file: pipeline-tasks/register-service-broker-and-set-plan-visibility.yml
         params:
@@ -1554,6 +1600,20 @@ jobs:
                 OLD_VERSION: "8.2"
                 NEW_ENGINE: "valkey"
                 NEW_VERSION: "9.1"
+
+            - task: smoke-tests-redis-cluster-3shard
+              file: aws-broker-app/ci/run-smoke-test-task.yml
+              image: general-task
+              params:
+                BROKER_NAME: ((staging-broker-name))
+                CF_API_URL: ((staging-cf-api-url))
+                CF_USERNAME: ((staging-cf-deploy-username))
+                CF_PASSWORD: ((staging-cf-deploy-password))
+                CF_ORGANIZATION: ((staging-tests-cf-organization))
+                CF_SPACE: ((staging-tests-cf-space))
+                SERVICE_NAME: aws-elasticache-redis
+                SERVICE_PLAN: redis-cluster-3shard
+                REGION: ((staging-aws-default-region))
     on_failure:
       put: slack
       params:
@@ -2020,6 +2080,22 @@ jobs:
           SERVICES: aws-rds:2xlarge-gp-psql-redundant aws-rds:2xlarge-gp-psql aws-rds:xlarge-gp-psql-m6 aws-rds:xlarge-gp-psql-m6-redundant
           SERVICE_ORGANIZATION: gsa-datagov
 
+      - task: update-broker-cluster-plans
+        file: pipeline-tasks/register-service-broker-and-set-plan-visibility.yml
+        params:
+          CF_API_URL: ((prod-cf-api-url))
+          CF_USERNAME: ((prod-cf-deploy-username))
+          CF_PASSWORD: ((prod-cf-deploy-password))
+          CF_ORGANIZATION: ((prod-cf-organization))
+          CF_SPACE: ((prod-cf-space))
+          BROKER_NAME: ((prod-broker-name))
+          AUTH_USER: ((prod-auth-user))
+          AUTH_PASS: ((prod-auth-pass))
+          SERVICES: >-
+            aws-elasticache-redis:redis-cluster-3shard
+            aws-elasticache-redis:redis-cluster-5shard
+          SERVICE_ORGANIZATION: cloud-gov cloud-gov-operators
+
       - task: update-broker-replicas
         file: pipeline-tasks/register-service-broker-and-set-plan-visibility.yml
         params:
@@ -2306,6 +2382,20 @@ jobs:
                 OLD_VERSION: "8.2"
                 NEW_ENGINE: "valkey"
                 NEW_VERSION: "9.1"
+
+            - task: smoke-tests-redis-cluster-3shard
+              file: aws-broker-app/ci/run-smoke-test-task.yml
+              image: general-task
+              params:
+                BROKER_NAME: ((prod-broker-name))
+                CF_API_URL: ((prod-cf-api-url))
+                CF_USERNAME: ((prod-cf-deploy-username))
+                CF_PASSWORD: ((prod-cf-deploy-password))
+                CF_ORGANIZATION: ((prod-tests-cf-organization))
+                CF_SPACE: ((prod-tests-cf-space))
+                SERVICE_NAME: aws-elasticache-redis
+                SERVICE_PLAN: redis-cluster-3shard
+                REGION: ((prod-aws-default-region))
             - task: smoke-tests-unbound-elasticsearch
               file: aws-broker-app/ci/run-smoke-test-unbound.yml
               image: general-task
