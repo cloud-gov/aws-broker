@@ -1159,6 +1159,7 @@ jobs:
               passed:
                 - deploy-aws-broker-staging
               trigger: true
+            - get: cg-oracle-stig-overlay
             - get: general-task
       - in_parallel:
           steps:
@@ -2053,6 +2054,7 @@ jobs:
             passed: [deploy-aws-broker-prod]
             trigger: true
           - get: general-task
+          - get: cg-oracle-stig-overlay
       - in_parallel:
           steps:
             - task: smoke-tests-postgres
