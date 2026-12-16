@@ -190,3 +190,35 @@ get_test_id() {
   TIMESTAMP=$(date +'%s')
   echo "$TIMESTAMP-$RANDOM"
 }
+
+download_oracle_instant_client() {
+  if [ -d "instantclient" ]; then
+    echo "Already have Oracle Instant Client downloaded."
+    return 0
+  fi
+  # Download Oracle Instant Client which is necessary
+  # making connections to Oracle database from the smoke test app
+  wget https://download.oracle.com/otn_software/linux/instantclient/1933000/instantclient-basiclite-linux.x64-19.33.0.0.0dbru.zip
+  unzip instantclient-basiclite-linux.x64-19.33.0.0.0dbru.zip -d instantclient
+  # Move downloaded instant client to predictable location
+  mv instantclient/instantclient_*/* instantclient
+  rm instantclient-basiclite-linux.x64-19.33.0.0.0dbru.zip
+}
+
+push_rds_smoke_test_app() {
+  if [[ $# -lt 3 ]]; then
+    echo "Error: At least three arguments required: application name, service name, and database type." >&2
+    exit 1
+  fi
+
+  APP_NAME="$1"
+  SERVICE_NAME="$2"
+  DB_TYPE="$3"
+
+  if echo "$DB_TYPE" | grep oracle >/dev/null; then
+    download_oracle_instant_client
+  fi
+
+  shift 3
+  cf push "$APP_NAME" -f manifest.yml --var rds-service="$SERVICE_NAME" "$@"
+}

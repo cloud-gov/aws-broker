@@ -5,4 +5,3 @@ applications:
     env:
       GOPACKAGENAME: aws-rds
       SERVICE_NAME: ((rds-service))
-      DB_TYPE: postgresql # valid types are postgresql and mysql

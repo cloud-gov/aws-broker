@@ -29,7 +29,7 @@ delete_existing_service "$SERVICE_NAME"
 
 # change into the directory and push the app without starting it.
 pushd aws-broker-app/ci/smoke-tests/aws-rds
-cf push "$APP_NAME" -f manifest.yml --var rds-service="$SERVICE_NAME" --no-start
+push_rds_smoke_test_app "$APP_NAME" "$SERVICE_NAME" "$DB_TYPE" --no-start
 
 # set some variables that it needs
 cf set-env "$APP_NAME" DB_TYPE "$DB_TYPE"
@@ -59,7 +59,7 @@ wait_for_service_instance_success_with_timeout "$SERVICE_NAME" "$WAIT_TIMEOUT"
 wait_for_service_bindable "$APP_NAME" "$SERVICE_NAME"
 
 # wait for the app to start. if the app starts, it's passed the smoke test.
-cf push "$APP_NAME" --var rds-service="$SERVICE_NAME"
+push_rds_smoke_test_app "$APP_NAME" "$SERVICE_NAME" "$DB_TYPE"
 
 # Update service
 update_service_args=("$SERVICE_NAME")
