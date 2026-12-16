@@ -812,6 +812,7 @@ jobs:
                 CF_SPACE: ((development-tests-cf-space))
                 SERVICE_PLAN: medium-oracle-se2
                 DB_TYPE: oracle-se2
+                WAIT_TIMEOUT: 7200
 
             - task: smoke-tests-oracle-enable-cloudwatch-log-exports
               file: aws-broker-app/ci/run-smoke-tests-db-updates.yml
@@ -826,6 +827,7 @@ jobs:
                 SERVICE_PLAN: medium-oracle-se2
                 DB_TYPE: oracle-se2
                 ENABLE_CLOUDWATCH_LOG_GROUP_EXPORTS: '["alert","audit","listener","trace"]'
+                WAIT_TIMEOUT: 7200
 
             - task: smoke-test-oracle-stig-validation
               file: aws-broker-app/ci/run-smoke-test-oracle-stig-validation.yml
@@ -841,6 +843,8 @@ jobs:
                 ORACLE_STIG_VALIDATOR_IMAGE: ((oracle-stig-validator-image))
                 DOCKER_USER: ((ecr_aws_key))
                 CF_DOCKER_PASSWORD: ((ecr_aws_secret))
+                WAIT_TIMEOUT: 7200
+
     on_failure:
       put: slack
       params:
@@ -1439,6 +1443,7 @@ jobs:
                 CF_SPACE: ((staging-tests-cf-space))
                 SERVICE_PLAN: medium-oracle-se2
                 DB_TYPE: oracle-se2
+                WAIT_TIMEOUT: 7200
 
             - task: smoke-tests-oracle-enable-cloudwatch-log-exports
               file: aws-broker-app/ci/run-smoke-tests-db-updates.yml
@@ -1453,6 +1458,7 @@ jobs:
                 SERVICE_PLAN: medium-oracle-se2
                 DB_TYPE: oracle-se2
                 ENABLE_CLOUDWATCH_LOG_GROUP_EXPORTS: '["alert","audit","listener","trace"]'
+                WAIT_TIMEOUT: 7200
 
             - task: smoke-test-oracle-stig-validation
               file: aws-broker-app/ci/run-smoke-test-oracle-stig-validation.yml
@@ -1468,6 +1474,7 @@ jobs:
                 ORACLE_STIG_VALIDATOR_IMAGE: ((oracle-stig-validator-image))
                 DOCKER_USER: ((ecr_aws_key))
                 CF_DOCKER_PASSWORD: ((ecr_aws_secret))
+                WAIT_TIMEOUT: 7200
     on_failure:
       put: slack
       params:
@@ -2520,6 +2527,7 @@ jobs:
                 CF_SPACE: ((prod-tests-cf-space))
                 SERVICE_PLAN: medium-oracle-se2
                 DB_TYPE: oracle-se2
+                WAIT_TIMEOUT: 7200
 
             - task: smoke-tests-oracle-enable-cloudwatch-log-exports
               file: aws-broker-app/ci/run-smoke-tests-db-updates.yml
@@ -2534,6 +2542,7 @@ jobs:
                 SERVICE_PLAN: medium-oracle-se2
                 DB_TYPE: oracle-se2
                 ENABLE_CLOUDWATCH_LOG_GROUP_EXPORTS: '["alert","audit","listener","trace"]'
+                WAIT_TIMEOUT: 7200
 
             - task: smoke-test-oracle-stig-validation
               file: aws-broker-app/ci/run-smoke-test-oracle-stig-validation.yml
@@ -2549,6 +2558,7 @@ jobs:
                 ORACLE_STIG_VALIDATOR_IMAGE: ((oracle-stig-validator-image))
                 DOCKER_USER: ((ecr_aws_key))
                 CF_DOCKER_PASSWORD: ((ecr_aws_secret))
+                WAIT_TIMEOUT: 7200
     on_failure:
       put: slack
       params:
