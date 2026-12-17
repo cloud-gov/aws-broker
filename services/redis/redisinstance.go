@@ -35,6 +35,10 @@ type RedisInstance struct {
 	SnapshotWindow             string `sql:"size(255)"`
 	SnapshotRetentionLimit     int    `sql:"size(255)"`
 	AutomaticFailoverEnabled   bool   `sql:"size(255)"`
+	NumNodeGroups              int    `sql:"size(255)"`
+	ReplicasPerNodeGroup       int    `sql:"size(255)"`
+	NewNumNodeGroups           int    `gorm:"-"`
+	MigratingToClusterMode     bool   `gorm:"-"`
 
 	Tags          map[string]string `gorm:"-"`
 	DbSubnetGroup string            `gorm:"-"`
@@ -97,6 +101,7 @@ func (i *RedisInstance) getCredentials(password string) (map[string]string, erro
 		"hostname":                     i.Host,
 		"current_redis_engine_version": i.EngineVersion,
 		"port":                         strconv.FormatInt(i.Port, 10),
+		"cluster_mode_enabled":         strconv.FormatBool(i.ClusterModeEnabled()),
 	}
 	return credentials, nil
 }
@@ -179,11 +184,48 @@ func setInstanceParameters(i *RedisInstance, options RedisOptions, plan catalog.
 		i.NumCacheClusters = plan.NumCacheClusters
 	}
 
+	// Capture pre-modify cluster-mode state before NumNodeGroups is mutated
+	// below, so a disabled -> enabled change is recognized as a migration.
+	wasClusterModeEnabled := i.NumNodeGroups > 1
+	isExistingInstance := i.ClusterID != ""
+
+	planNumNodeGroups := plan.NumNodeGroups
+	if planNumNodeGroups <= 0 {
+		planNumNodeGroups = 1
+	}
+
+	if planNumNodeGroups > i.NumNodeGroups {
+		if isExistingInstance {
+			i.NewNumNodeGroups = planNumNodeGroups
+		}
+		i.NumNodeGroups = planNumNodeGroups
+	}
+
+	if plan.ClusterModeEnabled() && plan.ReplicasPerNodeGroup != i.ReplicasPerNodeGroup {
+		if i.ReplicasPerNodeGroup > 0 {
+			i.NewReplicaCount = plan.ReplicasPerNodeGroup
+		}
+		i.ReplicasPerNodeGroup = plan.ReplicasPerNodeGroup
+	}
+
+	if isExistingInstance && !wasClusterModeEnabled && plan.ClusterModeEnabled() {
+		i.MigratingToClusterMode = true
+		i.NewReplicaCount = plan.ReplicasPerNodeGroup
+	}
+
 	i.CacheNodeType = plan.CacheNodeType
 	i.PreferredMaintenanceWindow = plan.PreferredMaintenanceWindow
 	i.SnapshotWindow = plan.SnapshotWindow
 	i.SnapshotRetentionLimit = plan.SnapshotRetentionLimit
-	i.AutomaticFailoverEnabled = plan.AutomaticFailoverEnabled
+	if plan.ClusterModeEnabled() {
+		i.AutomaticFailoverEnabled = true
+	} else {
+		i.AutomaticFailoverEnabled = plan.AutomaticFailoverEnabled
+	}
+}
+
+func (i *RedisInstance) ClusterModeEnabled() bool {
+	return i.NumNodeGroups > 1
 }
 
 func (i *RedisInstance) setTags(
