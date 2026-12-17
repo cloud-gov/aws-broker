@@ -251,7 +251,7 @@ jobs:
           SERVICES: >-
             aws-elasticache-redis:redis-cluster-3shard
             aws-elasticache-redis:redis-cluster-5shard
-          SERVICE_ORGANIZATION: cloud-gov cloud-gov-operators
+          SERVICE_ORGANIZATION: ((new-elasticache-plan-orgs))
 
       - task: update-broker-replicas
         file: pipeline-tasks/register-service-broker-and-set-plan-visibility.yml
@@ -1167,7 +1167,7 @@ jobs:
           SERVICES: >-
             aws-elasticache-redis:redis-cluster-3shard
             aws-elasticache-redis:redis-cluster-5shard
-          SERVICE_ORGANIZATION: cloud-gov cloud-gov-operators
+          SERVICE_ORGANIZATION: ((new-elasticache-plan-orgs))
 
       - task: update-broker-replicas
         file: pipeline-tasks/register-service-broker-and-set-plan-visibility.yml
@@ -2094,7 +2094,7 @@ jobs:
           SERVICES: >-
             aws-elasticache-redis:redis-cluster-3shard
             aws-elasticache-redis:redis-cluster-5shard
-          SERVICE_ORGANIZATION: cloud-gov cloud-gov-operators
+          SERVICE_ORGANIZATION: ((new-elasticache-plan-orgs))
 
       - task: update-broker-replicas
         file: pipeline-tasks/register-service-broker-and-set-plan-visibility.yml
