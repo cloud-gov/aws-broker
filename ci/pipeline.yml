@@ -249,8 +249,8 @@ jobs:
           AUTH_USER: ((development-auth-user))
           AUTH_PASS: ((development-auth-pass))
           SERVICES: >-
-            aws-elasticache-redis:redis-cluster-3shard
-            aws-elasticache-redis:redis-cluster-5shard
+            aws-elasticache-redis:cache-cluster-3shard
+            aws-elasticache-redis:cache-cluster-5shard
           SERVICE_ORGANIZATION: ((new-elasticache-plan-orgs))
 
       - task: update-broker-replicas
@@ -334,7 +334,7 @@ jobs:
                 OLD_VERSION: "8.2"
                 NEW_VERSION: "9.1"
 
-            - task: smoke-tests-redis-cluster-3shard
+            - task: smoke-tests-cache-cluster-3shard
               file: aws-broker-app/ci/run-smoke-test-task.yml
               image: general-task
               params:
@@ -345,7 +345,7 @@ jobs:
                 CF_ORGANIZATION: ((development-tests-cf-organization))
                 CF_SPACE: ((development-tests-cf-space))
                 SERVICE_NAME: aws-elasticache-redis
-                SERVICE_PLAN: redis-cluster-3shard
+                SERVICE_PLAN: cache-cluster-3shard
                 REGION: ((development-aws-default-region))
     on_failure:
       put: slack
@@ -1165,8 +1165,8 @@ jobs:
           AUTH_USER: ((staging-auth-user))
           AUTH_PASS: ((staging-auth-pass))
           SERVICES: >-
-            aws-elasticache-redis:redis-cluster-3shard
-            aws-elasticache-redis:redis-cluster-5shard
+            aws-elasticache-redis:cache-cluster-3shard
+            aws-elasticache-redis:cache-cluster-5shard
           SERVICE_ORGANIZATION: ((new-elasticache-plan-orgs))
 
       - task: update-broker-replicas
@@ -1601,7 +1601,7 @@ jobs:
                 NEW_ENGINE: "valkey"
                 NEW_VERSION: "9.1"
 
-            - task: smoke-tests-redis-cluster-3shard
+            - task: smoke-tests-cache-cluster-3shard
               file: aws-broker-app/ci/run-smoke-test-task.yml
               image: general-task
               params:
@@ -1612,7 +1612,7 @@ jobs:
                 CF_ORGANIZATION: ((staging-tests-cf-organization))
                 CF_SPACE: ((staging-tests-cf-space))
                 SERVICE_NAME: aws-elasticache-redis
-                SERVICE_PLAN: redis-cluster-3shard
+                SERVICE_PLAN: cache-cluster-3shard
                 REGION: ((staging-aws-default-region))
     on_failure:
       put: slack
@@ -2092,8 +2092,8 @@ jobs:
           AUTH_USER: ((prod-auth-user))
           AUTH_PASS: ((prod-auth-pass))
           SERVICES: >-
-            aws-elasticache-redis:redis-cluster-3shard
-            aws-elasticache-redis:redis-cluster-5shard
+            aws-elasticache-redis:cache-cluster-3shard
+            aws-elasticache-redis:cache-cluster-5shard
           SERVICE_ORGANIZATION: ((new-elasticache-plan-orgs))
 
       - task: update-broker-replicas
@@ -2383,7 +2383,7 @@ jobs:
                 NEW_ENGINE: "valkey"
                 NEW_VERSION: "9.1"
 
-            - task: smoke-tests-redis-cluster-3shard
+            - task: smoke-tests-cache-cluster-3shard
               file: aws-broker-app/ci/run-smoke-test-task.yml
               image: general-task
               params:
@@ -2394,7 +2394,7 @@ jobs:
                 CF_ORGANIZATION: ((prod-tests-cf-organization))
                 CF_SPACE: ((prod-tests-cf-space))
                 SERVICE_NAME: aws-elasticache-redis
-                SERVICE_PLAN: redis-cluster-3shard
+                SERVICE_PLAN: cache-cluster-3shard
                 REGION: ((prod-aws-default-region))
             - task: smoke-tests-unbound-elasticsearch
               file: aws-broker-app/ci/run-smoke-test-unbound.yml
