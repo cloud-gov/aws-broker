@@ -13,7 +13,7 @@ def redis_client(service_name):
     Connecting to a Redis service
 
     Plans on a cluster-mode-enabled replication group (e.g.
-    redis-cluster-3shard) bind to the AWS ConfigurationEndpoint, which
+    cache-cluster-3shard) bind to the AWS ConfigurationEndpoint, which
     requires a cluster-aware client: a plain redis.Redis() client does not
     understand MOVED/slot redirection and will silently touch only one
     shard, or fail outright. RedisCluster's constructor issues CLUSTER
