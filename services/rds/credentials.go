@@ -13,10 +13,10 @@ import (
 )
 
 type CredentialUtils interface {
-	generatePassword(salt string, password string, key string) (string, error)
-	decryptCredential(salt string, password string, key string) (string, error)
+	generatePassword(password string, salt string, key string) (string, []byte, error)
+	decryptCredential(salt string, password string, key string, nonce []byte) (string, error)
 	getCredentials(i *RDSInstance, password string) (map[string]string, error)
-	generateCredentials(settings *config.Settings) (string, string, error)
+	generateCredentials(settings *config.Settings) (string, string, []byte, error)
 }
 
 func formatDBName(database string, dbType string) string {
@@ -32,29 +32,29 @@ func formatDBName(database string, dbType string) string {
 type RDSCredentialUtils struct {
 }
 
-func (u *RDSCredentialUtils) generatePassword(salt string, password string, key string) (string, error) {
+func (u *RDSCredentialUtils) generatePassword(password string, salt string, key string) (string, []byte, error) {
 	if salt == "" {
-		return "", errors.New("salt has to be set before writing the password")
+		return "", nil, errors.New("salt has to be set before writing the password")
 	}
 
 	iv, _ := base64.StdEncoding.DecodeString(salt)
 
-	encrypted, err := helpers.Encrypt(password, key, iv)
+	encrypted, nonce, err := helpers.Encrypt(password, iv, key)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 
-	return encrypted, nil
+	return encrypted, nonce, nil
 }
 
-func (u *RDSCredentialUtils) decryptCredential(salt string, msg string, key string) (string, error) {
+func (u *RDSCredentialUtils) decryptCredential(salt string, msg string, key string, nonce []byte) (string, error) {
 	if salt == "" || msg == "" {
 		return "", errors.New("salt and msg has to be set before getting the decrypted msg")
 	}
 
 	iv, _ := base64.StdEncoding.DecodeString(salt)
 
-	decrypted, err := helpers.Decrypt(msg, key, iv)
+	decrypted, err := helpers.Decrypt(msg, iv, nonce, key)
 	if err != nil {
 		return "", err
 	}
@@ -146,14 +146,17 @@ func oracleCredentials(i *RDSInstance, password, scheme, serviceName string) (ma
 
 func (u *RDSCredentialUtils) generateCredentials(
 	settings *config.Settings,
-) (string, string, error) {
-	salt := helpers.GenerateSalt(aes.BlockSize)
-	password := helpers.RandStrNoCaps(25)
-	encrypted, err := u.generatePassword(salt, password, settings.EncryptionKey)
+) (string, string, []byte, error) {
+	salt, err := helpers.GenerateSalt(aes.BlockSize)
 	if err != nil {
-		return "", "", err
+		return "", "", nil, err
 	}
-	return salt, encrypted, err
+	password := helpers.RandStrNoCaps(25)
+	encrypted, nonce, err := u.generatePassword(salt, password, settings.EncryptionKey)
+	if err != nil {
+		return "", "", nil, err
+	}
+	return salt, encrypted, nonce, err
 }
 
 func generateDatabaseName(

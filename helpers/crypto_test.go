@@ -1,6 +1,7 @@
 package helpers
 
 import (
+	"bytes"
 	"crypto/aes"
 	"testing"
 )
@@ -8,15 +9,24 @@ import (
 func TestEncryption(t *testing.T) {
 	msg := "Very secure message"
 	key := "12345678901234567890123456789012"
-	iv := generateIv(aes.BlockSize)
+	iv, err := generateIv(aes.BlockSize)
+	if err != nil {
+		t.Fatal(err)
+	}
 
-	encrypted, _ := Encrypt(msg, key, iv)
+	encrypted, nonce, err := Encrypt(msg, iv, key)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	if encrypted == msg {
 		t.Error("encrypted and original can't be the same")
 	}
 
-	decrypted, _ := Decrypt(encrypted, key, iv)
+	decrypted, err := Decrypt(encrypted, iv, nonce, key)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	if decrypted != msg {
 		t.Error("decrypted should be the same as the original")
@@ -26,14 +36,30 @@ func TestEncryption(t *testing.T) {
 func TestIvChangesEncryption(t *testing.T) {
 	msg := "Very secure message"
 	key := "12345678901234567890123456789012"
-	iv1 := generateIv(aes.BlockSize)
-	iv2 := generateIv(aes.BlockSize)
+	iv1, err := generateIv(aes.BlockSize)
+	if err != nil {
+		t.Fatal(err)
+	}
+	iv2, err := generateIv(aes.BlockSize)
+	if err != nil {
+		t.Fatal(err)
+	}
 
-	encrypted1, _ := Encrypt(msg, key, iv1)
-	encrypted2, _ := Encrypt(msg, key, iv2)
+	encrypted1, nonce1, err := Encrypt(msg, iv1, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	encrypted2, nonce2, err := Encrypt(msg, iv2, key)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	if encrypted1 == encrypted2 {
 		t.Error("different ivs should return different strings")
+	}
+
+	if bytes.Equal(nonce1, nonce2) {
+		t.Error("nonces should never be the same")
 	}
 }
 
@@ -41,13 +67,26 @@ func TestKeyChangesEncryption(t *testing.T) {
 	msg := "Very secure message"
 	key1 := "12345678901234567890123456789012"
 	key2 := "21098765432109876543210987654321"
-	iv := generateIv(aes.BlockSize)
+	iv, err := generateIv(aes.BlockSize)
+	if err != nil {
+		t.Fatal(err)
+	}
 
-	encrypted1, _ := Encrypt(msg, key1, iv)
-	encrypted2, _ := Encrypt(msg, key2, iv)
+	encrypted1, nonce1, err := Encrypt(msg, iv, key1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	encrypted2, nonce2, err := Encrypt(msg, iv, key2)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	if encrypted1 == encrypted2 {
 		t.Error("different ivs should return different strings")
+	}
+
+	if bytes.Equal(nonce1, nonce2) {
+		t.Error("nonces should never be the same")
 	}
 }
 
@@ -57,7 +96,6 @@ func TestRandStringGeneration(t *testing.T) {
 	for i := 0; i < 1000000; i++ {
 		randstrings = append(randstrings, RandStr(10))
 	}
-
 	dict := make(map[string]bool)
 	duplicatestrings := []string{}
 

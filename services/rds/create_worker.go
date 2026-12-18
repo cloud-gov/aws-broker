@@ -212,7 +212,7 @@ func (w *CreateWorker) createDBReadReplica(ctx context.Context, i *RDSInstance, 
 func (w *CreateWorker) asyncCreateDB(ctx context.Context, i *RDSInstance, plan *catalog.RDSPlan) error {
 	operation := base.CreateOp
 
-	password, err := w.credentialUtils.decryptCredential(i.Salt, i.Password, w.settings.EncryptionKey)
+	password, err := w.credentialUtils.decryptCredential(i.Salt, i.Password, w.settings.EncryptionKey, i.Nonce)
 	if err != nil {
 		return common.FmtErr(ErrGettingPassword, err)
 	}

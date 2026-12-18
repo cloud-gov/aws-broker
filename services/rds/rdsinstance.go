@@ -25,6 +25,7 @@ type RDSInstance struct {
 	Username string `sql:"size(255)" deep:"-"`
 	Password string `sql:"size(255)"`
 	Salt     string `sql:"size(255)"`
+	Nonce    []byte
 
 	mu   *sync.RWMutex
 	Tags map[string]string `gorm:"serializer:json"`
@@ -75,12 +76,13 @@ func (i *RDSInstance) getCredentials(password string) (map[string]string, error)
 }
 
 func (i *RDSInstance) generateCredentials(settings *config.Settings) error {
-	salt, encrypted, err := i.credentialUtils.generateCredentials(settings)
+	salt, encrypted, nonce, err := i.credentialUtils.generateCredentials(settings)
 	if err != nil {
 		return err
 	}
 	i.Salt = salt
 	i.Password = encrypted
+	i.Nonce = nonce
 	return nil
 }
 

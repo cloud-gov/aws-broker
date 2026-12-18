@@ -471,6 +471,7 @@ func (broker *rdsBroker) BindInstance(id string, details domain.BindDetails) (do
 		existingInstance.Salt,
 		existingInstance.Password,
 		broker.settings.EncryptionKey,
+		existingInstance.Nonce,
 	)
 	if err != nil {
 		return binding, apiresponses.NewFailureResponse(

@@ -14,6 +14,13 @@ import (
 	"github.com/cloud-gov/aws-broker/config"
 )
 
+type CredentialUtils interface {
+	generatePassword(password string, salt string, key string) (string, []byte, error)
+	decryptCredential(salt string, password string, key string, nonce []byte) (string, error)
+	getCredentials(i *RedisInstance, password string) (map[string]string, error)
+	generateCredentials(settings *config.Settings) (string, string, []byte, error)
+}
+
 // RedisInstance represents the information of a Redis Service instance.
 type RedisInstance struct {
 	base.Instance
@@ -22,6 +29,7 @@ type RedisInstance struct {
 
 	Password string `sql:"size(255)" deep:"-"`
 	Salt     string `sql:"size(255)" deep:"-"`
+	Nonce    []byte `sql:"size(255)" deep:"-"`
 
 	ClearPassword string `gorm:"-" deep:"-"`
 
@@ -53,20 +61,21 @@ type RedisInstance struct {
 	NewReplicaCount int `gorm:"-"`
 }
 
-func (i *RedisInstance) setPassword(password, key string) error {
+func (i *RedisInstance) setPassword(password string, key string) error {
 	if i.Salt == "" {
 		return errors.New("salt has to be set before writing the password")
 	}
 
 	iv, _ := base64.StdEncoding.DecodeString(i.Salt)
 
-	encrypted, err := helpers.Encrypt(password, key, iv)
+	encrypted, nonce, err := helpers.Encrypt(password, iv, key)
 	if err != nil {
 		return err
 	}
 
 	i.Password = encrypted
 	i.ClearPassword = password
+	i.Nonce = nonce
 
 	return nil
 }
@@ -78,7 +87,7 @@ func (i *RedisInstance) decryptCredential(key string) (string, error) {
 
 	iv, _ := base64.StdEncoding.DecodeString(i.Salt)
 
-	decrypted, err := helpers.Decrypt(i.Password, key, iv)
+	decrypted, err := helpers.Decrypt(i.Password, iv, i.Nonce, key)
 	if err != nil {
 		return "", err
 	}
@@ -126,11 +135,21 @@ func (i *RedisInstance) init(
 	setInstanceParameters(i, options, plan)
 
 	i.ClusterID = s.DbShorthandPrefix + "-" + uuid
-	i.Salt = helpers.GenerateSalt(aes.BlockSize)
-	password := helpers.RandStr(25)
-	if err := i.setPassword(password, s.EncryptionKey); err != nil {
+	salt, err := helpers.GenerateSalt(aes.BlockSize)
+	if err != nil {
 		return err
 	}
+	i.Salt = salt
+	password := helpers.RandStrNoCaps(25)
+	err = i.setPassword(password, s.EncryptionKey)
+	if err != nil {
+		return err
+	}
+
+	// i.Salt = helpers.GenerateSalt(aes.BlockSize)
+	// if err := i.setPassword(password, s.EncryptionKey); err != nil {
+	// 	return err
+	// }
 
 	i.setTags(plan, tags) //nolint:errcheck // decide fail-vs-best-effort on tagging failure
 
