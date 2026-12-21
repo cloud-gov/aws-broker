@@ -51,6 +51,7 @@ var opensearchInstanceTypeMap = map[string]opensearchTypes.OpenSearchPartitionIn
 	"m5.4xlarge.search":  opensearchTypes.OpenSearchPartitionInstanceTypeM54xlargeSearch,
 	"m5.12xlarge.search": opensearchTypes.OpenSearchPartitionInstanceTypeM512xlargeSearch,
 	"m7g.large.search":   opensearchTypes.OpenSearchPartitionInstanceType("m7g.large.search"),
+	"m7g.4xlarge.search": opensearchTypes.OpenSearchPartitionInstanceType("m7g.4xlarge.search"),
 	"r7g.medium.search":  opensearchTypes.OpenSearchPartitionInstanceType("r7g.medium.search"),
 	"r7g.large.search":   opensearchTypes.OpenSearchPartitionInstanceType("r7g.large.search"),
 	"r7g.xlarge.search":  opensearchTypes.OpenSearchPartitionInstanceType("r7g.xlarge.search"),
