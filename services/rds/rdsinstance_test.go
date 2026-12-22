@@ -88,7 +88,6 @@ func TestInit(t *testing.T) {
 				Salt:                  "salt",
 				Password:              "encrypted-pw",
 				Tags:                  map[string]string{},
-				EncryptionVersion:     helpers.EncryptionV2,
 			},
 		},
 		"MySQL sets db version from plan": {
@@ -125,7 +124,6 @@ func TestInit(t *testing.T) {
 				BackupRetentionPeriod: 14,
 				AllocatedStorage:      20,
 				Tags:                  map[string]string{},
-				EncryptionVersion:     helpers.EncryptionV2,
 			},
 		},
 		"MySQL sets db version from options": {
@@ -164,7 +162,6 @@ func TestInit(t *testing.T) {
 				BackupRetentionPeriod: 14,
 				AllocatedStorage:      20,
 				Tags:                  map[string]string{},
-				EncryptionVersion:     helpers.EncryptionV2,
 			},
 		},
 		"PostgreSQL sets db version from options": {
@@ -203,7 +200,6 @@ func TestInit(t *testing.T) {
 				BackupRetentionPeriod: 14,
 				AllocatedStorage:      20,
 				Tags:                  map[string]string{},
-				EncryptionVersion:     helpers.EncryptionV2,
 			},
 		},
 		"sets backup retention period from plan": {
@@ -240,7 +236,6 @@ func TestInit(t *testing.T) {
 				BackupRetentionPeriod: 23,
 				AllocatedStorage:      20,
 				Tags:                  map[string]string{},
-				EncryptionVersion:     helpers.EncryptionV2,
 			},
 		},
 		"merges plan and instance tags": {
@@ -306,7 +301,6 @@ func TestInit(t *testing.T) {
 					"plan-tag": "random-value",
 					"foo":      "bar",
 				},
-				EncryptionVersion: helpers.EncryptionV2,
 			},
 		},
 		"plan has read replica enabled": {
@@ -366,7 +360,6 @@ func TestInit(t *testing.T) {
 				Password:              "encrypted-pw",
 				AddReadReplica:        true,
 				Tags:                  map[string]string{},
-				EncryptionVersion:     helpers.EncryptionV2,
 			},
 		},
 		"sets EnableCloudWatchLogGroupExports and long_query_time from options": {
@@ -416,7 +409,6 @@ func TestInit(t *testing.T) {
 				Salt:                             "salt",
 				Password:                         "encrypted-pw",
 				Tags:                             map[string]string{},
-				EncryptionVersion:                helpers.EncryptionV2,
 			},
 		},
 		"sets EnableCloudWatchLogGroupExports and pg_query_logging from options": {
@@ -469,10 +461,9 @@ func TestInit(t *testing.T) {
 					LogStatement:            aws.String("ddl"),
 					LogMinDurationStatement: aws.Int64(500),
 				},
-				Salt:              "salt",
-				Password:          "encrypted-pw",
-				Tags:              map[string]string{},
-				EncryptionVersion: helpers.EncryptionV2,
+				Salt:     "salt",
+				Password: "encrypted-pw",
+				Tags:     map[string]string{},
 			},
 		},
 	}

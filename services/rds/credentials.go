@@ -1,7 +1,6 @@
 package rds
 
 import (
-	"crypto/aes"
 	"errors"
 	"fmt"
 	"regexp"
@@ -15,7 +14,7 @@ type CredentialUtils interface {
 	generatePassword(password string, salt string, key string) (string, []byte, error)
 	decryptCredential(i *RDSInstance, key string) (string, error)
 	getCredentials(i *RDSInstance, password string) (map[string]string, error)
-	generateCredentials(settings *config.Settings) (string, string, []byte, error)
+	generateCredentials(settings *config.Settings) (string, string, []byte, int, error)
 }
 
 func formatDBName(database string, dbType string) string {
@@ -133,17 +132,8 @@ func oracleCredentials(i *RDSInstance, password, scheme, serviceName string) (ma
 
 func (u *RDSCredentialUtils) generateCredentials(
 	settings *config.Settings,
-) (string, string, []byte, error) {
-	salt, err := helpers.GenerateSalt(aes.BlockSize)
-	if err != nil {
-		return "", "", nil, err
-	}
-	password := helpers.RandStrNoCaps(25)
-	encrypted, nonce, err := u.generatePassword(salt, password, settings.EncryptionKey)
-	if err != nil {
-		return "", "", nil, err
-	}
-	return salt, encrypted, nonce, err
+) (string, string, []byte, int, error) {
+	return helpers.GenerateCredential(settings.EncryptionKey)
 }
 
 func generateDatabaseName(

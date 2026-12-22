@@ -151,8 +151,8 @@ func (m *mockCredentialUtils) getCredentials(i *RDSInstance, password string) (m
 	return m.mockCreds, nil
 }
 
-func (m *mockCredentialUtils) generateCredentials(settings *config.Settings) (string, string, []byte, error) {
-	return m.mockSalt, m.mockEncryptedPassword, nil, nil
+func (m *mockCredentialUtils) generateCredentials(settings *config.Settings) (string, string, []byte, int, error) {
+	return m.mockSalt, m.mockEncryptedPassword, nil, 0, nil
 }
 
 func (m *mockCredentialUtils) generatePassword(password string, salt string, key string) (string, []byte, error) {

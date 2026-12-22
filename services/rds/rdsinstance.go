@@ -7,7 +7,6 @@ import (
 	"sync"
 
 	"github.com/cloud-gov/aws-broker/base"
-	"github.com/cloud-gov/aws-broker/helpers"
 	"github.com/lib/pq"
 
 	"errors"
@@ -78,14 +77,14 @@ func (i *RDSInstance) getCredentials(password string) (map[string]string, error)
 }
 
 func (i *RDSInstance) generateCredentials(settings *config.Settings) error {
-	salt, encrypted, nonce, err := i.credentialUtils.generateCredentials(settings)
+	salt, encrypted, nonce, version, err := i.credentialUtils.generateCredentials(settings)
 	if err != nil {
 		return err
 	}
 	i.Salt = salt
 	i.Password = encrypted
 	i.Nonce = nonce
-	i.EncryptionVersion = helpers.EncryptionV2
+	i.EncryptionVersion = version
 	return nil
 }
 
