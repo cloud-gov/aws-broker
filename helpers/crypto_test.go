@@ -257,7 +257,7 @@ func TestDecryptCredential(t *testing.T) {
 			}
 		}()
 
-		// functino is expected to panic, no error check is necessary
+		// function is expected to panic, no error check is necessary
 		// nolint:errcheck
 		DecryptCredential(EncryptionV2, salt, msg, key, nil)
 	})

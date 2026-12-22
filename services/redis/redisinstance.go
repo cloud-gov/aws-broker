@@ -1,9 +1,6 @@
 package redis
 
 import (
-	"crypto/aes"
-	"encoding/base64"
-	"errors"
 	"fmt"
 	"strconv"
 
@@ -59,40 +56,18 @@ type RedisInstance struct {
 	SlowLogsGroupName   string `sql:"size(512)"`
 
 	NewReplicaCount int `gorm:"-"`
-}
 
-func (i *RedisInstance) setPassword(password string, key string) error {
-	if i.Salt == "" {
-		return errors.New("salt has to be set before writing the password")
-	}
-
-	iv, _ := base64.StdEncoding.DecodeString(i.Salt)
-
-	encrypted, nonce, err := helpers.EncryptV2(password, iv, key)
-	if err != nil {
-		return err
-	}
-
-	i.Password = encrypted
-	i.ClearPassword = password
-	i.Nonce = nonce
-
-	return nil
+	EncryptionVersion int
 }
 
 func (i *RedisInstance) decryptCredential(key string) (string, error) {
-	if i.Salt == "" || i.Password == "" {
-		return "", errors.New("salt and password has to be set before writing the password")
-	}
-
-	iv, _ := base64.StdEncoding.DecodeString(i.Salt)
-
-	decrypted, err := helpers.DecryptV2(i.Password, iv, i.Nonce, key)
-	if err != nil {
-		return "", err
-	}
-
-	return decrypted, nil
+	return helpers.DecryptCredential(
+		i.EncryptionVersion,
+		i.Salt,
+		i.Password,
+		key,
+		i.Nonce,
+	)
 }
 
 func (i *RedisInstance) getCredentials(password string) (map[string]string, error) {
@@ -135,21 +110,15 @@ func (i *RedisInstance) init(
 	setInstanceParameters(i, options, plan)
 
 	i.ClusterID = s.DbShorthandPrefix + "-" + uuid
-	salt, err := helpers.GenerateSalt(aes.BlockSize)
+
+	salt, encryptedPw, nonce, version, err := helpers.GenerateCredential(s.EncryptionKey)
 	if err != nil {
 		return err
 	}
 	i.Salt = salt
-	password := helpers.RandStrNoCaps(25)
-	err = i.setPassword(password, s.EncryptionKey)
-	if err != nil {
-		return err
-	}
-
-	// i.Salt = helpers.GenerateSalt(aes.BlockSize)
-	// if err := i.setPassword(password, s.EncryptionKey); err != nil {
-	// 	return err
-	// }
+	i.Password = encryptedPw
+	i.Nonce = nonce
+	i.EncryptionVersion = version
 
 	i.setTags(plan, tags) //nolint:errcheck // decide fail-vs-best-effort on tagging failure
 

@@ -195,3 +195,20 @@ func GenerateSalt(size int) (string, error) {
 	}
 	return base64.StdEncoding.EncodeToString(iv), nil
 }
+
+func GenerateCredential(encryptionKey string) (string, string, []byte, int, error) {
+	salt, err := GenerateSalt(aes.BlockSize)
+	if err != nil {
+		return "", "", nil, 0, err
+	}
+	credential := RandStrNoCaps(25)
+	encrypted, nonce, err := EncryptCredential(
+		credential,
+		salt,
+		encryptionKey,
+	)
+	if err != nil {
+		return "", "", nil, 0, err
+	}
+	return salt, encrypted, nonce, EncryptionV2, err
+}

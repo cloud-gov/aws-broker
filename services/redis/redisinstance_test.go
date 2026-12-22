@@ -83,7 +83,8 @@ func TestInstanceInit(t *testing.T) {
 					"plan-tag-1": "foo",
 					"tag-1":      "bar",
 				},
-				Engine: "redis",
+				Engine:            "redis",
+				EncryptionVersion: helpers.EncryptionV2,
 			},
 		},
 		"sets engine version from plan": {
@@ -143,6 +144,7 @@ func TestInstanceInit(t *testing.T) {
 					"plan-tag-1": "foo",
 					"tag-1":      "bar",
 				},
+				EncryptionVersion: helpers.EncryptionV2,
 			},
 		},
 		"sets engine version from options": {
@@ -205,6 +207,7 @@ func TestInstanceInit(t *testing.T) {
 					"plan-tag-1": "foo",
 					"tag-1":      "bar",
 				},
+				EncryptionVersion: helpers.EncryptionV2,
 			},
 		},
 		"sets engine from options": {
@@ -268,6 +271,7 @@ func TestInstanceInit(t *testing.T) {
 					"plan-tag-1": "foo",
 					"tag-1":      "bar",
 				},
+				EncryptionVersion: helpers.EncryptionV2,
 			},
 		},
 	}
