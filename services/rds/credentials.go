@@ -2,7 +2,6 @@ package rds
 
 import (
 	"crypto/aes"
-	"encoding/base64"
 	"errors"
 	"fmt"
 	"regexp"
@@ -14,7 +13,7 @@ import (
 
 type CredentialUtils interface {
 	generatePassword(password string, salt string, key string) (string, []byte, error)
-	decryptCredential(salt string, password string, key string, nonce []byte) (string, error)
+	decryptCredential(i *RDSInstance, key string) (string, error)
 	getCredentials(i *RDSInstance, password string) (map[string]string, error)
 	generateCredentials(settings *config.Settings) (string, string, []byte, error)
 }
@@ -33,33 +32,21 @@ type RDSCredentialUtils struct {
 }
 
 func (u *RDSCredentialUtils) generatePassword(password string, salt string, key string) (string, []byte, error) {
-	if salt == "" {
-		return "", nil, errors.New("salt has to be set before writing the password")
-	}
-
-	iv, _ := base64.StdEncoding.DecodeString(salt)
-
-	encrypted, nonce, err := helpers.Encrypt(password, iv, key)
-	if err != nil {
-		return "", nil, err
-	}
-
-	return encrypted, nonce, nil
+	return helpers.EncryptCredential(
+		password,
+		salt,
+		key,
+	)
 }
 
-func (u *RDSCredentialUtils) decryptCredential(salt string, msg string, key string, nonce []byte) (string, error) {
-	if salt == "" || msg == "" {
-		return "", errors.New("salt and msg has to be set before getting the decrypted msg")
-	}
-
-	iv, _ := base64.StdEncoding.DecodeString(salt)
-
-	decrypted, err := helpers.Decrypt(msg, iv, nonce, key)
-	if err != nil {
-		return "", err
-	}
-
-	return decrypted, nil
+func (u *RDSCredentialUtils) decryptCredential(i *RDSInstance, key string) (string, error) {
+	return helpers.DecryptCredential(
+		i.EncryptionVersion,
+		i.Salt,
+		i.Password,
+		key,
+		i.Nonce,
+	)
 }
 
 func (u *RDSCredentialUtils) getCredentials(i *RDSInstance, password string) (map[string]string, error) {

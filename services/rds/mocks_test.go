@@ -159,7 +159,7 @@ func (m *mockCredentialUtils) generatePassword(password string, salt string, key
 	return m.mockEncryptedPassword, nil, nil
 }
 
-func (m *mockCredentialUtils) decryptCredential(salt string, password string, key string, nonce []byte) (string, error) {
+func (m *mockCredentialUtils) decryptCredential(i *RDSInstance, key string) (string, error) {
 	return m.mockClearPassword, m.mockGetPassworrdErr
 }
 

@@ -68,7 +68,7 @@ func (i *RedisInstance) setPassword(password string, key string) error {
 
 	iv, _ := base64.StdEncoding.DecodeString(i.Salt)
 
-	encrypted, nonce, err := helpers.Encrypt(password, iv, key)
+	encrypted, nonce, err := helpers.EncryptV2(password, iv, key)
 	if err != nil {
 		return err
 	}
@@ -87,7 +87,7 @@ func (i *RedisInstance) decryptCredential(key string) (string, error) {
 
 	iv, _ := base64.StdEncoding.DecodeString(i.Salt)
 
-	decrypted, err := helpers.Decrypt(i.Password, iv, i.Nonce, key)
+	decrypted, err := helpers.DecryptV2(i.Password, iv, i.Nonce, key)
 	if err != nil {
 		return "", err
 	}

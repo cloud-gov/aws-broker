@@ -153,7 +153,7 @@ func (w *ModifyWorker) prepareModifyDbInstanceInput(
 
 	// Only do actual rotation on the primary database, not the replica
 	if i.RotateCredentials && !isReplica {
-		password, err := w.credentialUtils.decryptCredential(i.Salt, i.Password, w.settings.EncryptionKey, i.Nonce)
+		password, err := w.credentialUtils.decryptCredential(i, w.settings.EncryptionKey)
 		if err != nil {
 			return nil, err
 		}

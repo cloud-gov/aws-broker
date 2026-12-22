@@ -62,6 +62,7 @@ type RDSInstance struct {
 
 	RotateCredentials        bool `gorm:"-"`
 	AllowMajorVersionUpgrade bool `gorm:"-"`
+	EncryptionVersion        int
 }
 
 func NewRDSInstance() *RDSInstance {
@@ -83,6 +84,7 @@ func (i *RDSInstance) generateCredentials(settings *config.Settings) error {
 	i.Salt = salt
 	i.Password = encrypted
 	i.Nonce = nonce
+	i.EncryptionVersion = 2
 	return nil
 }
 

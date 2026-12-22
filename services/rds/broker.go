@@ -468,10 +468,8 @@ func (broker *rdsBroker) BindInstance(id string, details domain.BindDetails) (do
 	}
 
 	password, err := existingInstance.credentialUtils.decryptCredential(
-		existingInstance.Salt,
-		existingInstance.Password,
+		existingInstance,
 		broker.settings.EncryptionKey,
-		existingInstance.Nonce,
 	)
 	if err != nil {
 		return binding, apiresponses.NewFailureResponse(

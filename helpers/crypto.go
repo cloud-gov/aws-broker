@@ -5,6 +5,7 @@ import (
 	"crypto/cipher"
 	"crypto/rand"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"io"
 	"math/big"
@@ -44,7 +45,41 @@ func StringWithCharset(length int, charset string) string {
 }
 
 // Encrypt will encrypt the given plain text string.
-func Encrypt(msg string, salt []byte, encKey string) (string, []byte, error) {
+func EncryptV1(msg, key string, iv []byte) (string, error) {
+	src := []byte(msg)
+	dst := make([]byte, len(src))
+
+	aesBlockEncrypter, err := aes.NewCipher([]byte(key))
+	if err != nil {
+		return "", err
+	}
+
+	//nolint:staticcheck // SA1019: CFB is deprecated (unauthenticated, not FIPS 140-3 validated); AEAD migration to an authenticated cipher is pending.
+	aesEncrypter := cipher.NewCFBEncrypter(aesBlockEncrypter, iv)
+	aesEncrypter.XORKeyStream(dst, src)
+
+	return base64.StdEncoding.EncodeToString(dst), nil
+}
+
+// Decrypt will decrypt the given encrypted string.
+func DecryptV1(msg, key string, iv []byte) (string, error) {
+	src, _ := base64.StdEncoding.DecodeString(msg)
+	dst := make([]byte, len(src))
+
+	aesBlockDecrypter, err := aes.NewCipher([]byte(key))
+	if err != nil {
+		return "", err
+	}
+
+	//nolint:staticcheck // SA1019: CFB is deprecated (unauthenticated, not FIPS 140-3 validated); AEAD migration to an authenticated cipher is pending. Decrypt path must be retained to read existing ciphertext during any future migration.
+	aesDecrypter := cipher.NewCFBDecrypter(aesBlockDecrypter, iv)
+	aesDecrypter.XORKeyStream(dst, src)
+
+	return string(dst), nil
+}
+
+// Encrypt will encrypt the given plain text string.
+func EncryptV2(msg string, salt []byte, encKey string) (string, []byte, error) {
 	src := []byte(msg)
 
 	key := argon2.IDKey([]byte(encKey), salt, Iterations, Memory, Parallelism, KeyLength)
@@ -71,7 +106,7 @@ func Encrypt(msg string, salt []byte, encKey string) (string, []byte, error) {
 }
 
 // Decrypt will decrypt the given encrypted string.
-func Decrypt(msg string, salt []byte, nonce []byte, encKey string) (string, error) {
+func DecryptV2(msg string, salt []byte, nonce []byte, encKey string) (string, error) {
 	src, _ := base64.StdEncoding.DecodeString(msg)
 
 	// Re-derive the same key using the original salt
@@ -93,6 +128,36 @@ func Decrypt(msg string, salt []byte, nonce []byte, encKey string) (string, erro
 	}
 
 	return string(plaintext), nil
+}
+
+func DecryptCredential(version int, salt string, msg string, key string, nonce []byte) (string, error) {
+	if salt == "" || msg == "" {
+		return "", errors.New("salt and msg has to be set before getting the decrypted msg")
+	}
+	iv, err := base64.StdEncoding.DecodeString(salt)
+	if err != nil {
+		return "", err
+	}
+	if version == 2 {
+		return DecryptV2(msg, iv, nonce, key)
+	} else {
+		return DecryptV1(msg, key, iv)
+	}
+}
+
+func EncryptCredential(msg string, salt string, key string) (string, []byte, error) {
+	if salt == "" {
+		return "", nil, errors.New("salt has to be set before writing the message")
+	}
+
+	iv, _ := base64.StdEncoding.DecodeString(salt)
+
+	encrypted, nonce, err := EncryptV2(msg, iv, key)
+	if err != nil {
+		return "", nil, err
+	}
+
+	return encrypted, nonce, nil
 }
 
 func generateIv(size int) ([]byte, error) {

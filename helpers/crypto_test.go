@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func TestEncryption(t *testing.T) {
+func TestEncryptionV1(t *testing.T) {
 	msg := "Very secure message"
 	key := "12345678901234567890123456789012"
 	iv, err := generateIv(aes.BlockSize)
@@ -14,26 +14,20 @@ func TestEncryption(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	encrypted, nonce, err := Encrypt(msg, iv, key)
-	if err != nil {
-		t.Fatal(err)
-	}
+	encrypted, _ := EncryptV1(msg, key, iv)
 
 	if encrypted == msg {
 		t.Error("encrypted and original can't be the same")
 	}
 
-	decrypted, err := Decrypt(encrypted, iv, nonce, key)
-	if err != nil {
-		t.Fatal(err)
-	}
+	decrypted, _ := DecryptV1(encrypted, key, iv)
 
 	if decrypted != msg {
 		t.Error("decrypted should be the same as the original")
 	}
 }
 
-func TestIvChangesEncryption(t *testing.T) {
+func TestIvChangesEncryptionV1(t *testing.T) {
 	msg := "Very secure message"
 	key := "12345678901234567890123456789012"
 	iv1, err := generateIv(aes.BlockSize)
@@ -45,11 +39,75 @@ func TestIvChangesEncryption(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	encrypted1, nonce1, err := Encrypt(msg, iv1, key)
+	encrypted1, _ := EncryptV1(msg, key, iv1)
+	encrypted2, _ := EncryptV1(msg, key, iv2)
+
+	if encrypted1 == encrypted2 {
+		t.Error("different ivs should return different strings")
+	}
+}
+
+func TestKeyChangesEncryptionV1(t *testing.T) {
+	msg := "Very secure message"
+	key1 := "12345678901234567890123456789012"
+	key2 := "21098765432109876543210987654321"
+	iv, err := generateIv(aes.BlockSize)
 	if err != nil {
 		t.Fatal(err)
 	}
-	encrypted2, nonce2, err := Encrypt(msg, iv2, key)
+
+	encrypted1, _ := EncryptV1(msg, key1, iv)
+	encrypted2, _ := EncryptV1(msg, key2, iv)
+
+	if encrypted1 == encrypted2 {
+		t.Error("different ivs should return different strings")
+	}
+}
+
+func TestEncryptionV2(t *testing.T) {
+	msg := "Very secure message"
+	key := "12345678901234567890123456789012"
+	iv, err := generateIv(aes.BlockSize)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	encrypted, nonce, err := EncryptV2(msg, iv, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if encrypted == msg {
+		t.Error("encrypted and original can't be the same")
+	}
+
+	decrypted, err := DecryptV2(encrypted, iv, nonce, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if decrypted != msg {
+		t.Error("decrypted should be the same as the original")
+	}
+}
+
+func TestIvChangesEncryptionV2(t *testing.T) {
+	msg := "Very secure message"
+	key := "12345678901234567890123456789012"
+	iv1, err := generateIv(aes.BlockSize)
+	if err != nil {
+		t.Fatal(err)
+	}
+	iv2, err := generateIv(aes.BlockSize)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	encrypted1, nonce1, err := EncryptV2(msg, iv1, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	encrypted2, nonce2, err := EncryptV2(msg, iv2, key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +121,7 @@ func TestIvChangesEncryption(t *testing.T) {
 	}
 }
 
-func TestKeyChangesEncryption(t *testing.T) {
+func TestKeyChangesEncryptionV2(t *testing.T) {
 	msg := "Very secure message"
 	key1 := "12345678901234567890123456789012"
 	key2 := "21098765432109876543210987654321"
@@ -72,11 +130,11 @@ func TestKeyChangesEncryption(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	encrypted1, nonce1, err := Encrypt(msg, iv, key1)
+	encrypted1, nonce1, err := EncryptV2(msg, iv, key1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	encrypted2, nonce2, err := Encrypt(msg, iv, key2)
+	encrypted2, nonce2, err := EncryptV2(msg, iv, key2)
 	if err != nil {
 		t.Fatal(err)
 	}
