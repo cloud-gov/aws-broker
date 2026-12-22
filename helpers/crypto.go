@@ -141,7 +141,7 @@ func DecryptCredential(version int, salt string, msg string, key string, nonce [
 	if salt == "" || msg == "" {
 		return "", errors.New("salt and msg has to be set before getting the decrypted msg")
 	}
-	iv, err := base64.StdEncoding.DecodeString(salt)
+	iv, err := decodeIv(salt)
 	if err != nil {
 		return "", err
 	}
@@ -157,7 +157,10 @@ func EncryptCredential(msg string, salt string, key string) (string, []byte, err
 		return "", nil, errors.New("salt has to be set before writing the message")
 	}
 
-	iv, _ := base64.StdEncoding.DecodeString(salt)
+	iv, err := decodeIv(salt)
+	if err != nil {
+		return "", nil, err
+	}
 
 	encrypted, nonce, err := EncryptV2(msg, iv, key)
 	if err != nil {
@@ -165,6 +168,14 @@ func EncryptCredential(msg string, salt string, key string) (string, []byte, err
 	}
 
 	return encrypted, nonce, nil
+}
+
+func decodeIv(salt string) ([]byte, error) {
+	iv, err := base64.StdEncoding.DecodeString(salt)
+	if err != nil {
+		return []byte{}, err
+	}
+	return iv, nil
 }
 
 func generateIv(size int) ([]byte, error) {

@@ -192,3 +192,115 @@ func TestRandStringDistribution(t *testing.T) {
 		t.Error("The Deviation of random characters is too high", float32(min)/float32(max), float32(.95))
 	}
 }
+
+func TestMigrateEncryption(t *testing.T) {
+	msg := "Very secure message"
+	key := "12345678901234567890123456789012"
+	iv, err := generateIv(aes.BlockSize)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	encrypted, _ := EncryptV1(msg, key, iv)
+
+	if encrypted == msg {
+		t.Error("encrypted and original can't be the same")
+	}
+
+	decrypted, _ := DecryptV1(encrypted, key, iv)
+
+	if decrypted != msg {
+		t.Error("decrypted should be the same as the original")
+	}
+
+	encrypted, nonce, err := EncryptV2(msg, iv, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if encrypted == msg {
+		t.Error("encrypted and original can't be the same")
+	}
+
+	decrypted, err = DecryptV2(encrypted, iv, nonce, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if decrypted != msg {
+		t.Error("decrypted should be the same as the original")
+	}
+}
+
+func TestDecryptCredential(t *testing.T) {
+	msg := "Very secure message"
+	key := "12345678901234567890123456789012"
+	salt, err := GenerateSalt(aes.BlockSize)
+	if err != nil {
+		t.Fatal(err)
+	}
+	iv, err := decodeIv(salt)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("decrypting v1 credential with v2 encryption fails", func(t *testing.T) {
+		encrypted, _ := EncryptV1(msg, key, iv)
+
+		if encrypted == msg {
+			t.Error("encrypted and original can't be the same")
+		}
+
+		defer func() {
+			if r := recover(); r == nil {
+				t.Errorf("expected panic, but code did not panic")
+			}
+		}()
+
+		// functino is expected to panic, no error check is necessary
+		// nolint:errcheck
+		DecryptCredential(EncryptionV2, salt, msg, key, nil)
+	})
+
+	t.Run("decrypting v2 credential with v2 encryption succeeds", func(t *testing.T) {
+		encrypted, nonce, err := EncryptCredential(msg, salt, key)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if encrypted == msg {
+			t.Error("encrypted and original can't be the same")
+		}
+
+		decrypted, err := DecryptCredential(EncryptionV2, salt, encrypted, key, nonce)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if decrypted != msg {
+			t.Error("decrypted should be the same as the original")
+		}
+	})
+
+	t.Run("decrypting v2 credential with v1 encryption fails", func(t *testing.T) {
+		encrypted, nonce, err := EncryptCredential(msg, salt, key)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if encrypted == msg {
+			t.Error("encrypted and original can't be the same")
+		}
+
+		decrypted, err := DecryptCredential(EncryptionV1, salt, encrypted, key, nonce)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if decrypted == msg {
+			t.Error("decrypted should not be the same as the original")
+		}
+	})
+}
