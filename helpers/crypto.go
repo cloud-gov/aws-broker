@@ -20,6 +20,11 @@ const (
 	KeyLength   = 32 // For AES-256
 )
 
+const (
+	EncryptionV1 int = iota
+	EncryptionV2
+)
+
 // RandStr will generate a random alphanumeric string of the specified length.
 func RandStr(strSize int) string {
 	dictionary := "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
@@ -45,6 +50,7 @@ func StringWithCharset(length int, charset string) string {
 }
 
 // Encrypt will encrypt the given plain text string.
+// Deprecated: Use DecryptV1 instead.
 func EncryptV1(msg, key string, iv []byte) (string, error) {
 	src := []byte(msg)
 	dst := make([]byte, len(src))
@@ -62,6 +68,7 @@ func EncryptV1(msg, key string, iv []byte) (string, error) {
 }
 
 // Decrypt will decrypt the given encrypted string.
+// Deprecated: Use DecryptV2 instead.
 func DecryptV1(msg, key string, iv []byte) (string, error) {
 	src, _ := base64.StdEncoding.DecodeString(msg)
 	dst := make([]byte, len(src))
@@ -138,7 +145,7 @@ func DecryptCredential(version int, salt string, msg string, key string, nonce [
 	if err != nil {
 		return "", err
 	}
-	if version == 2 {
+	if version == EncryptionV2 {
 		return DecryptV2(msg, iv, nonce, key)
 	} else {
 		return DecryptV1(msg, key, iv)
