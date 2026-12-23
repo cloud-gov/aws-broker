@@ -1025,3 +1025,140 @@ func TestLastOperation(t *testing.T) {
 		})
 	}
 }
+
+func TestRDSGetInstance(t *testing.T) {
+	brokerDB, err := testDBInit()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	trueVal := true
+	longQueryTime := 2.5
+	enablePgCron := true
+
+	testCases := map[string]struct {
+		instance *RDSInstance
+		expected RDSInstanceParameters
+	}{
+		"postgres instance with pg-specific settings set": {
+			instance: createTestRdsInstance(&RDSInstance{
+				Instance: base.Instance{
+					Uuid: helpers.RandStr(10),
+					Request: request.Request{
+						ServiceID: "service-1",
+						PlanID:    "plan-1",
+					},
+				},
+				DbType:                           "postgres",
+				DbVersion:                        "16",
+				AllocatedStorage:                 50,
+				StorageType:                      "gp3",
+				BackupRetentionPeriod:            7,
+				EnabledCloudwatchLogGroupExports: []string{"postgresql", "upgrade"},
+				EnablePgCron:                     &enablePgCron,
+				PgQueryLogging: &PgQueryLoggingOptions{
+					LogConnections: aws.String("on"),
+				},
+				// MySQL-only fields set anyway, to prove they're excluded
+				// from a postgres instance's output.
+				BinaryLogFormat: "ROW",
+				LongQueryTime:   &longQueryTime,
+			}),
+			expected: RDSInstanceParameters{
+				CurrentDbType:                    "postgres",
+				CurrentVersion:                   "16",
+				Storage:                          50,
+				StorageType:                      "gp3",
+				BackupRetentionPeriod:            7,
+				EnabledCloudWatchLogGroupExports: []string{"postgresql", "upgrade"},
+				EnablePgCron:                     &enablePgCron,
+				PgQueryLogging: &PgQueryLoggingOptions{
+					LogConnections: aws.String("on"),
+				},
+			},
+		},
+		"mysql instance with mysql-specific settings set": {
+			instance: createTestRdsInstance(&RDSInstance{
+				Instance: base.Instance{
+					Uuid: helpers.RandStr(10),
+					Request: request.Request{
+						ServiceID: "service-2",
+						PlanID:    "plan-2",
+					},
+				},
+				DbType:                "mysql",
+				DbVersion:             "8.0",
+				AllocatedStorage:      20,
+				StorageType:           "gp2",
+				BackupRetentionPeriod: 3,
+				EnableFunctions:       true,
+				BinaryLogFormat:       "ROW",
+				LongQueryTime:         &longQueryTime,
+				// Postgres-only fields set anyway, to prove they're
+				// excluded from a mysql instance's output.
+				EnablePgCron: &enablePgCron,
+				PgQueryLogging: &PgQueryLoggingOptions{
+					LogConnections: aws.String("on"),
+				},
+			}),
+			expected: RDSInstanceParameters{
+				CurrentDbType:         "mysql",
+				CurrentVersion:        "8.0",
+				Storage:               20,
+				StorageType:           "gp2",
+				BackupRetentionPeriod: 3,
+				EnableFunctions:       &trueVal,
+				BinaryLogFormat:       "ROW",
+				LongQueryTime:         &longQueryTime,
+			},
+		},
+		"oracle-se2 instance omits both mysql- and postgres-only fields": {
+			instance: createTestRdsInstance(&RDSInstance{
+				Instance: base.Instance{
+					Uuid: helpers.RandStr(10),
+					Request: request.Request{
+						ServiceID: "service-3",
+						PlanID:    "plan-3",
+					},
+				},
+				DbType:           "oracle-se2",
+				DbVersion:        "19",
+				AllocatedStorage: 100,
+				StorageType:      "gp3",
+			}),
+			expected: RDSInstanceParameters{
+				CurrentDbType:  "oracle-se2",
+				CurrentVersion: "19",
+				Storage:        100,
+				StorageType:    "gp3",
+			},
+		},
+	}
+
+	for name, test := range testCases {
+		t.Run(name, func(t *testing.T) {
+			if err := brokerDB.Create(test.instance).Error; err != nil {
+				t.Fatal(err)
+			}
+
+			broker := &rdsBroker{brokerDB: brokerDB}
+			spec, err := broker.GetInstance(test.instance.Uuid, domain.FetchInstanceDetails{})
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if spec.ServiceID != test.instance.ServiceID || spec.PlanID != test.instance.PlanID {
+				t.Errorf("unexpected service/plan ID: %+v", spec)
+			}
+
+			params, ok := spec.Parameters.(RDSInstanceParameters)
+			if !ok {
+				t.Fatalf("expected spec.Parameters to be RDSInstanceParameters, got %T", spec.Parameters)
+			}
+
+			if diff := deep.Equal(params, test.expected); diff != nil {
+				t.Error(diff)
+			}
+		})
+	}
+}

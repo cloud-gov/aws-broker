@@ -162,29 +162,37 @@ func run() error {
 			elasticacheClient := elasticache.NewFromConfig(cfg)
 
 			// Notify before applying: customers need the lead time before
-			// an update becomes apply-eligible.
+			// an update becomes apply-eligible. SMTP isn't configured in
+			// every environment (e.g. staging/production don't send these
+			// yet) — skip notification in that case rather than failing
+			// the whole task run; the apply step below still proceeds.
 			cfClient, err := tasksElasticache.NewCFNotifyClient(settings.CfApiUrl, settings.CfApiClientId, settings.CfApiClientSecret)
 			if err != nil {
 				return fmt.Errorf("could not initialize CF client for notifications: %w", err)
 			}
-			smtpCfg, err := loadSMTPConfig()
-			if err != nil {
-				return fmt.Errorf("could not load SMTP config for notifications: %w", err)
-			}
-			m := mailer.New(mailer.Config{
-				From:     smtpCfg.From,
-				Host:     smtpCfg.Host,
-				Port:     smtpCfg.Port,
-				User:     smtpCfg.User,
-				Password: smtpCfg.Password,
-			})
-			notifyErr := tasksElasticache.NotifyUpcomingElasticacheEngineMajorVersionUpdates(
-				db, elasticacheClient, cfClient, m,
-				tasksElasticache.NotifyOptions{DryRun: *dryRunPtr},
-			)
-			if notifyErr != nil {
-				// Don't block apply on notify failure, but don't swallow it.
-				log.Printf("error sending engine-major-version-update notifications: %s", notifyErr)
+			var notifyErr error
+			smtpCfg, smtpErr := loadSMTPConfig()
+			switch {
+			case errors.Is(smtpErr, ErrSMTPNotConfigured):
+				log.Printf("SMTP is not configured in this environment; skipping engine-major-version-update notifications")
+			case smtpErr != nil:
+				return fmt.Errorf("could not load SMTP config for notifications: %w", smtpErr)
+			default:
+				m := mailer.New(mailer.Config{
+					From:     smtpCfg.From,
+					Host:     smtpCfg.Host,
+					Port:     smtpCfg.Port,
+					User:     smtpCfg.User,
+					Password: smtpCfg.Password,
+				})
+				notifyErr = tasksElasticache.NotifyUpcomingElasticacheEngineMajorVersionUpdates(
+					db, elasticacheClient, cfClient, m,
+					tasksElasticache.NotifyOptions{DryRun: *dryRunPtr},
+				)
+				if notifyErr != nil {
+					// Don't block apply on notify failure, but don't swallow it.
+					log.Printf("error sending engine-major-version-update notifications: %s", notifyErr)
+				}
 			}
 
 			opts := tasksElasticache.ApplyOptions{

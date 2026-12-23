@@ -507,6 +507,32 @@ func (broker *rdsBroker) BindInstance(id string, details domain.BindDetails) (do
 	return binding, nil
 }
 
+// RDSInstanceParameters is the JSON shape returned by `cf service <name>
+// --params`. Field names mirror the Options struct's json tags so that what
+// a customer sets with `-c` and what they see back from --params line up.
+//
+// publicly_accessible and allow_major_version_upgrade are deliberately not
+// included: both fields are tagged `gorm:"-"` on RDSInstance, so they're
+// never persisted and always read back as zero/false regardless of the
+// instance's actual configuration. Surfacing them here would be misleading.
+type RDSInstanceParameters struct {
+	CurrentDbType                    string   `json:"current_db_type"`
+	CurrentVersion                   string   `json:"current_version"`
+	Storage                          int64    `json:"storage"`
+	StorageType                      string   `json:"storage_type"`
+	BackupRetentionPeriod            int64    `json:"backup_retention_period"`
+	EnabledCloudWatchLogGroupExports []string `json:"enabled_cloudwatch_log_groups_exports,omitempty"`
+
+	// MySQL-only fields; omitted entirely for other engines.
+	EnableFunctions *bool    `json:"enable_functions,omitempty"`
+	BinaryLogFormat string   `json:"binary_log_format,omitempty"`
+	LongQueryTime   *float64 `json:"long_query_time,omitempty"`
+
+	// PostgreSQL-only fields; omitted entirely for other engines.
+	EnablePgCron   *bool                  `json:"enable_pg_cron,omitempty"`
+	PgQueryLogging *PgQueryLoggingOptions `json:"pg_query_logging,omitempty"`
+}
+
 func (broker *rdsBroker) GetInstance(id string, details domain.FetchInstanceDetails) (domain.GetInstanceDetailsSpec, error) {
 	existingInstance := NewRDSInstance()
 
@@ -516,13 +542,34 @@ func (broker *rdsBroker) GetInstance(id string, details domain.FetchInstanceDeta
 		return domain.GetInstanceDetailsSpec{}, apiresponses.ErrInstanceNotFound
 	}
 
+	params := RDSInstanceParameters{
+		CurrentDbType:                    existingInstance.DbType,
+		CurrentVersion:                   existingInstance.DbVersion,
+		Storage:                          existingInstance.AllocatedStorage,
+		StorageType:                      existingInstance.StorageType,
+		BackupRetentionPeriod:            existingInstance.BackupRetentionPeriod,
+		EnabledCloudWatchLogGroupExports: existingInstance.EnabledCloudwatchLogGroupExports,
+	}
+
+	// Only surface engine-specific settings for the engine they actually
+	// apply to (per parameter_group.go's needCustomParameters); showing e.g.
+	// pg_query_logging on a MySQL instance would be misleading since the
+	// broker never applies it there.
+	switch existingInstance.DbType {
+	case "mysql":
+		enableFunctions := existingInstance.EnableFunctions
+		params.EnableFunctions = &enableFunctions
+		params.BinaryLogFormat = existingInstance.BinaryLogFormat
+		params.LongQueryTime = existingInstance.LongQueryTime
+	case "postgres":
+		params.EnablePgCron = existingInstance.EnablePgCron
+		params.PgQueryLogging = existingInstance.PgQueryLogging
+	}
+
 	return domain.GetInstanceDetailsSpec{
-		ServiceID: existingInstance.ServiceID,
-		PlanID:    existingInstance.PlanID,
-		Parameters: map[string]string{
-			"current_db_type": existingInstance.DbType,
-			"current_version": existingInstance.DbVersion,
-		},
+		ServiceID:  existingInstance.ServiceID,
+		PlanID:     existingInstance.PlanID,
+		Parameters: params,
 	}, nil
 }
 

@@ -1371,14 +1371,45 @@ redis:
       engine: &default-elasticache-engine valkey
       engineVersion: &default-elasticache-version "8.2"
       # Redis is no longer offered for new instances: every plan provisions
-      # Valkey.
+      # Valkey. 6.2 is kept in the approved list so existing legacy Redis
+      # instances can still move between supported versions; it is not a
+      # version a new Redis instance can be created on (Redis itself isn't
+      # offered for creation at all, enforced in Go code separately).
       approvedEngineVersions: &approved-elasticache-versions
         redis:
           - "7.1"
           - "7.0"
+          - "6.2"
         valkey:
           - "9.1"
           - "8.2"
+      numberCluster: 1
+      nodeType: cache.t3.micro
+      subnetGroup: (( grab meta.redis.subnet_group ))
+      preferredMaintenanceWindow: mon:07:00-mon:08:00
+      snapshotWindow: 06:00-07:00
+      snapshotRetentionLimit: 1
+      automaticFailoverEnabled: false
+      plan_updateable: true
+      tags:
+        environment: (( grab meta.environment ))
+        client: "paas-cf"
+        broker: "AWS broker"
+    - id: "96e21629-b66a-4f8a-b54a-b85babcdedb2"
+      name: "redis-dev-test-redis6"
+      description: "TESTING ONLY: single-node Redis 6.2, for broker/plugin testing against an older engine version. Not for customer use; Redis is deprecated and will be removed January 15, 2027."
+      metadata:
+        bullets:
+          - "Elasticache"
+          - "redis"
+          - "6.2"
+          - "testing only"
+        displayName: "TEST ONLY - single-node Redis 6.2"
+      free: false
+      securityGroup: (( grab meta.redis.security_group ))
+      engine: redis
+      engineVersion: "6.2"
+      approvedEngineVersions: *approved-elasticache-versions
       numberCluster: 1
       nodeType: cache.t3.micro
       subnetGroup: (( grab meta.redis.subnet_group ))

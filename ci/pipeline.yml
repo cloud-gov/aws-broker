@@ -1038,11 +1038,6 @@ jobs:
             CF_API_CLIENT_SECRET: ((staging-cf-api-client-secret))
             ENVIRONMENT: ((staging-environment))
             GO_INSTALL_PACKAGE_SPEC: github.com/cloud-gov/aws-broker/cmd/tasks
-            SMTP_FROM: ((staging-smtp-from))
-            SMTP_HOST: ((staging-smtp-host))
-            SMTP_PORT: ((staging-smtp-port))
-            SMTP_USER: ((staging-smtp-user))
-            SMTP_PASSWORD: ((staging-smtp-password))
 
         on_failure:
           put: slack
@@ -1957,11 +1952,6 @@ jobs:
             CF_API_CLIENT_SECRET: ((production-cf-api-client-secret))
             ENVIRONMENT: ((production-environment))
             GO_INSTALL_PACKAGE_SPEC: github.com/cloud-gov/aws-broker/cmd/tasks
-            SMTP_FROM: ((prod-smtp-from))
-            SMTP_HOST: ((prod-smtp-host))
-            SMTP_PORT: ((prod-smtp-port))
-            SMTP_USER: ((prod-smtp-user))
-            SMTP_PASSWORD: ((prod-smtp-password))
 
         on_failure:
           put: slack

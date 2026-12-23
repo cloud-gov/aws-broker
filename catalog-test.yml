@@ -100,6 +100,7 @@ redis:
         redis:
           - "7.1"
           - "7.0"
+          - "6.2"
         valkey:
           - "9.1"
           - "8.2"
@@ -161,6 +162,31 @@ redis:
       snapshotWindow: 06:00-07:00
       snapshotRetentionLimit: 3
       automaticFailoverEnabled: true
+      tags:
+        environment: (( grab meta.environment ))
+        client: "paas-cf"
+        service: "aws-broker"
+    - id: "1c3096fc-d7f4-4f1b-a12b-186453fb544c"
+      name: "test-aws-redis6"
+      description: "TESTING ONLY: Redis 6.2 engine, for broker/plugin testing against an older engine version"
+      metadata:
+        bullets:
+          - "Redis"
+          - "6.2"
+          - "testing only"
+        displayName: "TEST ONLY - Redis 6.2"
+      free: true
+      securityGroup: (( grab meta.redis.security_group ))
+      engine: redis
+      engineVersion: "6.2"
+      approvedEngineVersions: *approved-elasticache-versions
+      numberCluster: 1
+      nodeType: cache.t3.micro
+      subnetGroup: (( grab meta.redis.subnet_group ))
+      preferredMaintenanceWindow: mon:07:00-mon:08:00
+      snapshotWindow: 06:00-07:00
+      snapshotRetentionLimit: 1
+      automaticFailoverEnabled: false
       tags:
         environment: (( grab meta.environment ))
         client: "paas-cf"

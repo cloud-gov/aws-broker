@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"strconv"
 	"strings"
 
 	"code.cloudfoundry.org/brokerapi/v13/domain"
@@ -418,6 +417,23 @@ func (broker *redisBroker) BindInstance(id string, details domain.BindDetails) (
 	return binding, nil
 }
 
+// RedisInstanceParameters is the JSON shape returned by `cf service <name>
+// --params`. Field names mirror the Options struct's json tags where an
+// equivalent exists so that what a customer sets and what they see back
+// line up.
+type RedisInstanceParameters struct {
+	CurrentEngine              string `json:"current_engine"`
+	CurrentRedisEngineVersion  string `json:"current_redis_engine_version"`
+	ClusterModeEnabled         bool   `json:"cluster_mode_enabled"`
+	ShardCount                 int    `json:"shard_count"`
+	ReplicasPerShard           int    `json:"replicas_per_shard"`
+	NodeType                   string `json:"node_type"`
+	NumberCacheClusters        int    `json:"number_cache_clusters,omitempty"`
+	AutomaticFailoverEnabled   bool   `json:"automatic_failover_enabled"`
+	SnapshotRetentionLimit     int    `json:"snapshot_retention_limit"`
+	PreferredMaintenanceWindow string `json:"preferred_maintenance_window"`
+}
+
 func (broker *redisBroker) GetInstance(id string, details domain.FetchInstanceDetails) (domain.GetInstanceDetailsSpec, error) {
 	existingInstance := RedisInstance{}
 
@@ -430,12 +446,17 @@ func (broker *redisBroker) GetInstance(id string, details domain.FetchInstanceDe
 	return domain.GetInstanceDetailsSpec{
 		ServiceID: existingInstance.ServiceID,
 		PlanID:    existingInstance.PlanID,
-		Parameters: map[string]string{
-			"current_engine":               existingInstance.Engine,
-			"current_redis_engine_version": existingInstance.EngineVersion,
-			"cluster_mode_enabled":         strconv.FormatBool(existingInstance.ClusterModeEnabled()),
-			"shard_count":                  strconv.Itoa(existingInstance.NumNodeGroups),
-			"replicas_per_shard":           strconv.Itoa(existingInstance.ReplicasPerNodeGroup),
+		Parameters: RedisInstanceParameters{
+			CurrentEngine:              existingInstance.Engine,
+			CurrentRedisEngineVersion:  existingInstance.EngineVersion,
+			ClusterModeEnabled:         existingInstance.ClusterModeEnabled(),
+			ShardCount:                 existingInstance.NumNodeGroups,
+			ReplicasPerShard:           existingInstance.ReplicasPerNodeGroup,
+			NodeType:                   existingInstance.CacheNodeType,
+			NumberCacheClusters:        existingInstance.NumCacheClusters,
+			AutomaticFailoverEnabled:   existingInstance.AutomaticFailoverEnabled,
+			SnapshotRetentionLimit:     existingInstance.SnapshotRetentionLimit,
+			PreferredMaintenanceWindow: existingInstance.PreferredMaintenanceWindow,
 		},
 	}, nil
 }

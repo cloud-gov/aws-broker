@@ -19,6 +19,7 @@ import (
 	"github.com/cloud-gov/aws-broker/mocks"
 	"github.com/cloud-gov/aws-broker/testutil"
 	brokertags "github.com/cloud-gov/go-broker-tags"
+	"github.com/go-test/deep"
 )
 
 func TestValidate(t *testing.T) {
@@ -845,10 +846,9 @@ func TestGetInstance(t *testing.T) {
 		dbInstance         *ElasticsearchInstance
 		createTestInstance bool
 		expectErr          bool
-		expectedEngine     string
-		expectedVersion    string
+		expected           ElasticsearchInstanceParameters
 	}{
-		"existing instance returns current engine and version": {
+		"existing instance returns configured settings": {
 			dbInstance: &ElasticsearchInstance{
 				Instance: base.Instance{
 					Request: request.Request{
@@ -857,11 +857,66 @@ func TestGetInstance(t *testing.T) {
 					},
 					Uuid: helpers.RandStr(10),
 				},
-				ElasticsearchVersion: "OpenSearch_2.19",
+				ElasticsearchVersion:           "OpenSearch_2.19",
+				InstanceType:                   "r7g.large.search",
+				MasterInstanceType:             "m7g.large.search",
+				DataCount:                      4,
+				MasterCount:                    3,
+				MasterEnabled:                  true,
+				VolumeSize:                     30,
+				VolumeType:                     "gp3",
+				NodeToNodeEncryption:           true,
+				EncryptAtRest:                  true,
+				AutomatedSnapshotStartHour:     6,
+				BrokerSnapshotsEnabled:         true,
+				SearchSlowLogsEnabled:          true,
+				IndexSlowLogsEnabled:           false,
+				ErrorLogsEnabled:               true,
+				AuditLogsEnabled:               false,
+				IndicesFieldDataCacheSize:      "40",
+				IndicesQueryBoolMaxClauseCount: "1024",
 			},
 			createTestInstance: true,
-			expectedEngine:     "opensearch",
-			expectedVersion:    "2.19",
+			expected: ElasticsearchInstanceParameters{
+				CurrentEngine:                  "opensearch",
+				CurrentElasticsearchVersion:    "2.19",
+				InstanceType:                   "r7g.large.search",
+				MasterInstanceType:             "m7g.large.search",
+				DataCount:                      4,
+				MasterCount:                    3,
+				MasterEnabled:                  true,
+				VolumeSize:                     30,
+				VolumeType:                     "gp3",
+				NodeToNodeEncryption:           true,
+				EncryptAtRest:                  true,
+				AutomatedSnapshotStartHour:     6,
+				BrokerSnapshotsEnabled:         true,
+				SearchSlowLogsEnabled:          true,
+				IndexSlowLogsEnabled:           false,
+				ErrorLogsEnabled:               true,
+				AuditLogsEnabled:               false,
+				IndicesFieldDataCacheSize:      "40",
+				IndicesQueryBoolMaxClauseCount: "1024",
+			},
+		},
+		"instance mid version-upgrade shows the target version": {
+			dbInstance: &ElasticsearchInstance{
+				Instance: base.Instance{
+					Request: request.Request{
+						ServiceID: helpers.RandStr(10),
+						PlanID:    "plan-123",
+					},
+					Uuid: helpers.RandStr(10),
+				},
+				ElasticsearchVersion:       "OpenSearch_2.19",
+				TargetElasticsearchVersion: "OpenSearch_3.7",
+			},
+			createTestInstance: true,
+			expected: ElasticsearchInstanceParameters{
+				CurrentEngine:               "opensearch",
+				CurrentElasticsearchVersion: "2.19",
+				TargetElasticsearchVersion:  "3.7",
+			},
 		},
 		"instance not found returns error": {
 			dbInstance: &ElasticsearchInstance{
@@ -909,15 +964,12 @@ func TestGetInstance(t *testing.T) {
 				t.Fatalf("unexpected error: %s", err)
 			}
 
-			params, ok := spec.Parameters.(map[string]string)
+			params, ok := spec.Parameters.(ElasticsearchInstanceParameters)
 			if !ok {
-				t.Fatalf("expected Parameters to be map[string]string, got %T", spec.Parameters)
+				t.Fatalf("expected Parameters to be ElasticsearchInstanceParameters, got %T", spec.Parameters)
 			}
-			if params["current_engine"] != test.expectedEngine {
-				t.Errorf("expected current_engine=%q, got %q", test.expectedEngine, params["current_engine"])
-			}
-			if params["current_elasticsearch_version"] != test.expectedVersion {
-				t.Errorf("expected current_elasticsearch_version=%q, got %q", test.expectedVersion, params["current_elasticsearch_version"])
+			if diff := deep.Equal(params, test.expected); diff != nil {
+				t.Error(diff)
 			}
 			if spec.ServiceID != test.dbInstance.ServiceID {
 				t.Errorf("expected ServiceID=%q, got %q", test.dbInstance.ServiceID, spec.ServiceID)

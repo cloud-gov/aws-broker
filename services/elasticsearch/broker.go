@@ -460,6 +460,36 @@ func (broker *elasticsearchBroker) BindInstance(id string, details domain.BindDe
 	return binding, nil
 }
 
+// ElasticsearchInstanceParameters is the JSON shape returned by `cf service
+// <name> --params`. Field names mirror ElasticsearchOptions' json tags
+// where an equivalent exists so that what a customer sets and what they see
+// back line up. Credentials and AWS resource identifiers (access keys, IAM
+// policy/user ARNs, snapshot role ARNs, the generated domain name) are
+// deliberately excluded: they belong to bind-time credentials, not params,
+// and don't help a user configure anything.
+type ElasticsearchInstanceParameters struct {
+	CurrentEngine                  string `json:"current_engine"`
+	CurrentElasticsearchVersion    string `json:"current_elasticsearch_version"`
+	TargetElasticsearchVersion     string `json:"target_elasticsearch_version,omitempty"`
+	InstanceType                   string `json:"instance_type"`
+	MasterInstanceType             string `json:"master_instance_type,omitempty"`
+	DataCount                      int    `json:"data_count"`
+	MasterCount                    int    `json:"master_count,omitempty"`
+	MasterEnabled                  bool   `json:"master_enabled"`
+	VolumeSize                     int    `json:"volume_size"`
+	VolumeType                     string `json:"volume_type"`
+	NodeToNodeEncryption           bool   `json:"node_to_node_encryption"`
+	EncryptAtRest                  bool   `json:"encrypt_at_rest"`
+	AutomatedSnapshotStartHour     int    `json:"automated_snapshot_start_hour"`
+	BrokerSnapshotsEnabled         bool   `json:"broker_snapshots_enabled"`
+	SearchSlowLogsEnabled          bool   `json:"search_slow_logs_enabled"`
+	IndexSlowLogsEnabled           bool   `json:"index_slow_logs_enabled"`
+	ErrorLogsEnabled               bool   `json:"error_logs_enabled"`
+	AuditLogsEnabled               bool   `json:"audit_logs_enabled"`
+	IndicesFieldDataCacheSize      string `json:"indices_field_data_cache_size,omitempty"`
+	IndicesQueryBoolMaxClauseCount string `json:"indices_query_bool_max_clause_count,omitempty"`
+}
+
 func (broker *elasticsearchBroker) GetInstance(id string, details domain.FetchInstanceDetails) (domain.GetInstanceDetailsSpec, error) {
 	existingInstance := ElasticsearchInstance{}
 
@@ -471,12 +501,35 @@ func (broker *elasticsearchBroker) GetInstance(id string, details domain.FetchIn
 
 	engine, version := splitEngineVersion(existingInstance.ElasticsearchVersion)
 
+	var targetVersion string
+	if existingInstance.versionUpgradeInProgress() {
+		_, targetVersion = splitEngineVersion(existingInstance.TargetElasticsearchVersion)
+	}
+
 	return domain.GetInstanceDetailsSpec{
 		ServiceID: existingInstance.ServiceID,
 		PlanID:    existingInstance.PlanID,
-		Parameters: map[string]string{
-			"current_engine":                engine,
-			"current_elasticsearch_version": version,
+		Parameters: ElasticsearchInstanceParameters{
+			CurrentEngine:                  engine,
+			CurrentElasticsearchVersion:    version,
+			TargetElasticsearchVersion:     targetVersion,
+			InstanceType:                   existingInstance.InstanceType,
+			MasterInstanceType:             existingInstance.MasterInstanceType,
+			DataCount:                      existingInstance.DataCount,
+			MasterCount:                    existingInstance.MasterCount,
+			MasterEnabled:                  existingInstance.MasterEnabled,
+			VolumeSize:                     existingInstance.VolumeSize,
+			VolumeType:                     existingInstance.VolumeType,
+			NodeToNodeEncryption:           existingInstance.NodeToNodeEncryption,
+			EncryptAtRest:                  existingInstance.EncryptAtRest,
+			AutomatedSnapshotStartHour:     existingInstance.AutomatedSnapshotStartHour,
+			BrokerSnapshotsEnabled:         existingInstance.BrokerSnapshotsEnabled,
+			SearchSlowLogsEnabled:          existingInstance.SearchSlowLogsEnabled,
+			IndexSlowLogsEnabled:           existingInstance.IndexSlowLogsEnabled,
+			ErrorLogsEnabled:               existingInstance.ErrorLogsEnabled,
+			AuditLogsEnabled:               existingInstance.AuditLogsEnabled,
+			IndicesFieldDataCacheSize:      existingInstance.IndicesFieldDataCacheSize,
+			IndicesQueryBoolMaxClauseCount: existingInstance.IndicesQueryBoolMaxClauseCount,
 		},
 	}, nil
 }
