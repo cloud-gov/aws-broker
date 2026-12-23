@@ -199,11 +199,14 @@ func TestRedisCheckVersion(t *testing.T) {
 		"redis version on valkey":       {version: "7.0", engine: "valkey", valid: false},
 		"unsupported version on valkey": {version: "7.9", engine: "valkey", valid: false},
 		// Redis versions stay approved so pre-existing Redis instances can
-		// still be updated in place.
+		// still be updated in place. 6.2 is also approved (used by the
+		// test-aws-redis6 plan for broker testing against an older engine
+		// version).
 		"7.0 on redis":                 {version: "7.0", engine: "redis", valid: true},
 		"7.1 on redis":                 {version: "7.1", engine: "redis", valid: true},
+		"6.2 on redis":                 {version: "6.2", engine: "redis", valid: true},
 		"valkey version on redis":      {version: "8.2", engine: "redis", valid: false},
-		"unsupported version on redis": {version: "6.2", engine: "redis", valid: false},
+		"unsupported version on redis": {version: "6.0", engine: "redis", valid: false},
 	}
 
 	for name, test := range testCases {
