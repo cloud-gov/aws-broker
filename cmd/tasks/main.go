@@ -49,6 +49,7 @@ func run() error {
 	dryRunPtr := flag.Bool("dry-run", false, "For 'apply-elasticache-service-updates': discover and log what would be applied/notified without calling AWS or sending email. Use this to preview a run before allowing it to mutate anything (e.g. the first run in a newly-enabled environment).")
 	batchSizePtr := flag.Int("batch-size", tasksElasticache.DefaultApplyBatchSize, "For 'apply-elasticache-service-updates': maximum number of replication groups to include in a single apply call, bounding how many simultaneous failovers/reboots a single run can trigger. Clamped to the AWS hard limit of 20.")
 	staggerDelayPtr := flag.Duration("stagger-delay", tasksElasticache.DefaultStaggerDelay, "For 'apply-elasticache-service-updates': pause between consecutive apply batches (e.g. '5m'), spreading correlated failovers/reboots out over time instead of triggering them all at once.")
+	notifyLeadTimePtr := flag.Duration("notify-lead-time", tasksElasticache.EngineMajorVersionNotifyLeadTime, "For 'apply-elasticache-service-updates': how long before the apply window opens to send the engine-major-version-update notification email (default matches production, '168h' = 7 days). Override to a longer lead time (e.g. '1440h' for 60 days) to preview/test the notify email without waiting for the real window.")
 	flag.Parse()
 
 	if *actionPtr == "" {
@@ -187,7 +188,7 @@ func run() error {
 				})
 				notifyErr = tasksElasticache.NotifyUpcomingElasticacheEngineMajorVersionUpdates(
 					db, elasticacheClient, cfClient, m,
-					tasksElasticache.NotifyOptions{DryRun: *dryRunPtr},
+					tasksElasticache.NotifyOptions{DryRun: *dryRunPtr, NotifyLeadTime: *notifyLeadTimePtr},
 				)
 				if notifyErr != nil {
 					// Don't block apply on notify failure, but don't swallow it.

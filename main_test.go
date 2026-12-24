@@ -1168,8 +1168,8 @@ func TestModifyRedisEngineVersion(t *testing.T) {
 	// Reload the instance and check to see that the plan has been modified.
 	i = redis.RedisInstance{}
 	brokerDB.Where("uuid = ?", instanceUUID).First(&i)
-	if i.EngineVersion != "9.1" {
-		t.Logf("The instance was not modified: %s != %s", i.EngineVersion, "9.1")
+	if i.EngineVersion != "9.2" {
+		t.Logf("The instance was not modified: %s != %s", i.EngineVersion, "9.2")
 		t.Error("The instance was not modified to have a new engine version")
 	}
 	if i.Engine != "valkey" {

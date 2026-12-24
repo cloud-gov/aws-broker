@@ -246,7 +246,7 @@ func TestFindPendingNotifications(t *testing.T) {
 
 	for name, test := range testCases {
 		t.Run(name, func(t *testing.T) {
-			pending, err := findPendingNotifications(test.mockClient, instances, test.alreadyNotified, now)
+			pending, err := findPendingNotifications(test.mockClient, instances, test.alreadyNotified, now, EngineMajorVersionNotifyLeadTime)
 			if err != nil {
 				t.Fatal(err)
 			}

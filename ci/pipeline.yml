@@ -258,6 +258,21 @@ jobs:
             aws-elasticache-redis:cache-cluster-5shard
           SERVICE_ORGANIZATION: ((new-elasticache-plan-orgs))
 
+      - task: update-broker-test-redis6
+        file: pipeline-tasks/register-service-broker-and-set-plan-visibility.yml
+        params:
+          CF_API_URL: ((development-cf-api-url))
+          CF_USERNAME: ((development-cf-deploy-username))
+          CF_PASSWORD: ((development-cf-deploy-password))
+          CF_ORGANIZATION: ((development-cf-organization))
+          CF_SPACE: ((development-cf-space))
+          BROKER_NAME: ((development-broker-name))
+          AUTH_USER: ((development-auth-user))
+          AUTH_PASS: ((development-auth-pass))
+          SERVICES: >-
+            aws-elasticache-redis:redis-dev-test-redis6
+          SERVICE_ORGANIZATION: cloud-gov-operators
+
       - task: update-broker-replicas
         file: pipeline-tasks/register-service-broker-and-set-plan-visibility.yml
         params:
@@ -337,7 +352,7 @@ jobs:
                 CF_SPACE: ((development-tests-cf-space))
                 SERVICE_PLAN: redis-dev
                 OLD_VERSION: "8.2"
-                NEW_VERSION: "9.1"
+                NEW_VERSION: "9.2"
 
             - task: smoke-tests-cache-cluster-3shard
               file: aws-broker-app/ci/run-smoke-test-task.yml
@@ -1588,7 +1603,7 @@ jobs:
                 CF_SPACE: ((staging-tests-cf-space))
                 SERVICE_PLAN: redis-dev
                 OLD_VERSION: "8.2"
-                NEW_VERSION: "9.1"
+                NEW_VERSION: "9.2"
 
             - task: smoke-tests-redis-upgrade-engine-and-version
               file: aws-broker-app/ci/run-smoke-tests-update-redis.yml
@@ -1604,7 +1619,7 @@ jobs:
                 OLD_ENGINE: "valkey"
                 OLD_VERSION: "8.2"
                 NEW_ENGINE: "valkey"
-                NEW_VERSION: "9.1"
+                NEW_VERSION: "9.2"
 
             - task: smoke-tests-cache-cluster-3shard
               file: aws-broker-app/ci/run-smoke-test-task.yml
@@ -2370,7 +2385,7 @@ jobs:
                 CF_SPACE: ((prod-tests-cf-space))
                 SERVICE_PLAN: redis-dev
                 OLD_VERSION: "8.2"
-                NEW_VERSION: "9.1"
+                NEW_VERSION: "9.2"
 
             - task: smoke-tests-redis-upgrade-engine-and-version
               file: aws-broker-app/ci/run-smoke-tests-update-redis.yml
@@ -2386,7 +2401,7 @@ jobs:
                 OLD_ENGINE: "valkey"
                 OLD_VERSION: "8.2"
                 NEW_ENGINE: "valkey"
-                NEW_VERSION: "9.1"
+                NEW_VERSION: "9.2"
 
             - task: smoke-tests-cache-cluster-3shard
               file: aws-broker-app/ci/run-smoke-test-task.yml

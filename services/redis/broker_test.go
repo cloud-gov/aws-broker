@@ -188,7 +188,7 @@ func TestCreateInstance(t *testing.T) {
 			},
 			provisionDetails: domain.ProvisionDetails{
 				PlanID:        "123",
-				RawParameters: json.RawMessage(`{"engine_version":"9.1", "engine": "valkey"}`),
+				RawParameters: json.RawMessage(`{"engine_version":"9.2", "engine": "valkey"}`),
 			},
 			redisBroker: &redisBroker{
 				settings: &config.Settings{
@@ -208,7 +208,7 @@ func TestCreateInstance(t *testing.T) {
 								Engine: "valkey",
 								ApprovedEngineVersions: map[string][]string{
 									"redis":  {"7.1"},
-									"valkey": {"9.1", "8.2"},
+									"valkey": {"9.2", "8.2"},
 								},
 							},
 						},
@@ -422,7 +422,7 @@ func TestModifyInstance(t *testing.T) {
 							Engine: "valkey",
 							ApprovedEngineVersions: map[string][]string{
 								"redis":  {"7.1"},
-								"valkey": {"9.1", "8.2"},
+								"valkey": {"9.2", "8.2"},
 							},
 						},
 					},
@@ -445,7 +445,7 @@ func TestModifyInstance(t *testing.T) {
 			},
 			updateDetails: domain.UpdateDetails{
 				PlanID:        "123",
-				RawParameters: json.RawMessage(`{"engine": "valkey", "engine_version": "9.1"}`),
+				RawParameters: json.RawMessage(`{"engine": "valkey", "engine_version": "9.2"}`),
 			},
 		},
 		"plan change retains the current engine": {
@@ -459,7 +459,7 @@ func TestModifyInstance(t *testing.T) {
 							Engine: "valkey",
 							ApprovedEngineVersions: map[string][]string{
 								"redis":  {"7.1", "7.0"},
-								"valkey": {"9.1", "8.2"},
+								"valkey": {"9.2", "8.2"},
 							},
 						},
 						{
@@ -469,7 +469,7 @@ func TestModifyInstance(t *testing.T) {
 							Engine: "valkey",
 							ApprovedEngineVersions: map[string][]string{
 								"redis":  {"7.1", "7.0"},
-								"valkey": {"9.1", "8.2"},
+								"valkey": {"9.2", "8.2"},
 							},
 						},
 					},
@@ -519,7 +519,7 @@ func TestModifyInstance(t *testing.T) {
 							Engine: "valkey",
 							ApprovedEngineVersions: map[string][]string{
 								"redis":  {"7.1"},
-								"valkey": {"9.1", "8.2"},
+								"valkey": {"9.2", "8.2"},
 							},
 						},
 					},
@@ -559,7 +559,7 @@ func TestModifyInstance(t *testing.T) {
 							Engine: "valkey",
 							ApprovedEngineVersions: map[string][]string{
 								"redis":  {"7.1", "7.0"},
-								"valkey": {"9.1", "8.2"},
+								"valkey": {"9.2", "8.2"},
 							},
 						},
 					},
@@ -910,12 +910,12 @@ func TestValidateEngineAndVersion(t *testing.T) {
 				Engine: "valkey",
 			},
 			options: RedisOptions{
-				EngineVersion: "9.1",
+				EngineVersion: "9.2",
 			},
 			plan: catalog.RedisPlan{
 				ApprovedEngineVersions: map[string][]string{
 					"redis":  {"7.1", "7.0"},
-					"valkey": {"9.1", "8.2"},
+					"valkey": {"9.2", "8.2"},
 				},
 			},
 		},
@@ -930,7 +930,7 @@ func TestValidateEngineAndVersion(t *testing.T) {
 			plan: catalog.RedisPlan{
 				ApprovedEngineVersions: map[string][]string{
 					"redis":  {"7.1", "7.0"},
-					"valkey": {"9.1", "8.2"},
+					"valkey": {"9.2", "8.2"},
 				},
 			},
 		},
@@ -958,7 +958,7 @@ func TestValidateEngineAndVersion(t *testing.T) {
 			plan: catalog.RedisPlan{
 				ApprovedEngineVersions: map[string][]string{
 					"redis":  {"7.1"},
-					"valkey": {"9.1", "8.2"},
+					"valkey": {"9.2", "8.2"},
 				},
 			},
 			expectErr: true,

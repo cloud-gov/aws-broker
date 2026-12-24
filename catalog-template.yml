@@ -1381,7 +1381,7 @@ redis:
           - "7.0"
           - "6.2"
         valkey:
-          - "9.1"
+          - "9.2"
           - "8.2"
       numberCluster: 1
       nodeType: cache.t3.micro

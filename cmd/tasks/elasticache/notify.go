@@ -19,11 +19,19 @@ type NotifyOptions struct {
 	DryRun bool
 	// Now defaults to time.Now; overridable in tests.
 	Now func() time.Time
+	// NotifyLeadTime defaults to EngineMajorVersionNotifyLeadTime (the
+	// production value). Override to preview/test the notify window
+	// opening earlier relative to the apply-by date, without changing the
+	// production default.
+	NotifyLeadTime time.Duration
 }
 
 func (opts NotifyOptions) normalized() NotifyOptions {
 	if opts.Now == nil {
 		opts.Now = time.Now
+	}
+	if opts.NotifyLeadTime <= 0 {
+		opts.NotifyLeadTime = EngineMajorVersionNotifyLeadTime
 	}
 	return opts
 }
@@ -58,6 +66,7 @@ func findPendingNotifications(
 	instancesByClusterID map[string]redis.RedisInstance,
 	alreadyNotified map[[2]string]bool,
 	now time.Time,
+	notifyLeadTime time.Duration,
 ) ([]pendingNotification, error) {
 	replicationGroupIDs := make([]string, 0, len(instancesByClusterID))
 	for clusterID := range instancesByClusterID {
@@ -78,7 +87,7 @@ func findPendingNotifications(
 			log.Printf("elasticache service update %s for replication group %s has no recommended apply-by date, cannot schedule a notification", action.ServiceUpdateName, action.ReplicationGroupID)
 			continue
 		}
-		if !isWithinNotifyWindow(*action.ApplyByDate, now) {
+		if !isWithinNotifyWindow(*action.ApplyByDate, now, notifyLeadTime) {
 			continue
 		}
 		if alreadyNotified[[2]string{action.ServiceUpdateName, action.ReplicationGroupID}] {
@@ -167,7 +176,7 @@ func NotifyUpcomingElasticacheEngineMajorVersionUpdates(
 		return fmt.Errorf("could not load already-sent notifications: %s", err)
 	}
 
-	pending, err := findPendingNotifications(elasticacheClient, instancesByClusterID, alreadyNotified, opts.Now())
+	pending, err := findPendingNotifications(elasticacheClient, instancesByClusterID, alreadyNotified, opts.Now(), opts.NotifyLeadTime)
 	if err != nil {
 		return err
 	}

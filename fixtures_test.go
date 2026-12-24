@@ -231,7 +231,7 @@ var modifyRedisEngineVersion = fmt.Appendf(nil,
 	"organization_guid":"an-org",
 	"space_guid":"a-space",
 	"parameters": {
-		"engine_version": "9.1"
+		"engine_version": "9.2"
 	}
 }`, redisServiceId, originalRedisPlanID)
 

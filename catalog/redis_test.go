@@ -191,13 +191,14 @@ func TestRedisCheckVersion(t *testing.T) {
 		valid   bool
 	}{
 		// Valid versions for the plan engine, with the engine left implicit.
-		"8.2 on plan engine":            {version: "8.2", valid: true},
-		"9.1 on plan engine":            {version: "9.1", valid: true},
-		"redis version on plan engine":  {version: "7.1", valid: false},
-		"8.2 on valkey":                 {version: "8.2", engine: "valkey", valid: true},
-		"9.1 on valkey":                 {version: "9.1", engine: "valkey", valid: true},
-		"redis version on valkey":       {version: "7.0", engine: "valkey", valid: false},
-		"unsupported version on valkey": {version: "7.9", engine: "valkey", valid: false},
+		"8.2 on plan engine":                  {version: "8.2", valid: true},
+		"9.2 on plan engine":                  {version: "9.2", valid: true},
+		"redis version on plan engine":        {version: "7.1", valid: false},
+		"8.2 on valkey":                       {version: "8.2", engine: "valkey", valid: true},
+		"9.1 on valkey is no longer approved": {version: "9.1", engine: "valkey", valid: false},
+		"9.2 on valkey":                       {version: "9.2", engine: "valkey", valid: true},
+		"redis version on valkey":             {version: "7.0", engine: "valkey", valid: false},
+		"unsupported version on valkey":       {version: "7.9", engine: "valkey", valid: false},
 		// Redis versions stay approved so pre-existing Redis instances can
 		// still be updated in place. 6.2 is also approved (used by the
 		// test-aws-redis6 plan for broker testing against an older engine

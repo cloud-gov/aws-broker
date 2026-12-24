@@ -26,7 +26,6 @@ var outstandingUpdateActionStatuses = []elasticacheTypes.UpdateActionStatus{
 const ServiceUpdateTypeEngineMajorVersionUpdate = elasticacheTypes.ServiceUpdateType("engine-major-version-update")
 const EngineMajorVersionApplyWindow = 30 * 24 * time.Hour
 const EngineMajorVersionNotifyLeadTime = 7 * 24 * time.Hour
-const EngineMajorVersionNotifyWindow = EngineMajorVersionApplyWindow + EngineMajorVersionNotifyLeadTime
 
 type outstandingAction struct {
 	ServiceUpdateName  string
@@ -49,8 +48,15 @@ func isApplyEligible(action outstandingAction, now time.Time) bool {
 	}
 }
 
-func isWithinNotifyWindow(applyByDate time.Time, now time.Time) bool {
-	return !now.Before(applyByDate.Add(-EngineMajorVersionNotifyWindow))
+// isWithinNotifyWindow reports whether now has reached the notify window for
+// applyByDate, where the notify window opens notifyLeadTime before the apply
+// window (EngineMajorVersionApplyWindow) opens. Callers normally pass
+// EngineMajorVersionNotifyLeadTime; an override is accepted so tooling can
+// preview/test a longer lead time (e.g. --notify-lead-time) without changing
+// the production default.
+func isWithinNotifyWindow(applyByDate time.Time, now time.Time, notifyLeadTime time.Duration) bool {
+	notifyWindow := EngineMajorVersionApplyWindow + notifyLeadTime
+	return !now.Before(applyByDate.Add(-notifyWindow))
 }
 
 // AWS's hard limit on replication group IDs per API call.
